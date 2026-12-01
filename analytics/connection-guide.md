@@ -30,4 +30,10 @@ The connection facade caches configuration only. Each read opens and closes its 
 - [Streamlit configuration](https://docs.streamlit.io/develop/api-reference/configuration/config.toml) documents loopback/listener and telemetry settings.
 - [PyHive transport implementation](https://github.com/dropbox/PyHive/blob/v0.7.0/pyhive/hive.py) distinguishes SASL NONE from NOSASL.
 
-This establishes connection plumbing. Curated model selection, live schema/data-access checks and repeated stability evidence are the remaining #94 tasks. It does not resolve the KPI/currency/coverage gates recorded under #98 or implement #95–#97 dashboards.
+## Curated models
+
+[`gold-models.json`](gold-models.json) selects four facts and six conformed dimensions for the first connection slice. Keys and permitted sample columns follow [the source mapping](gold-model-mapping.md). Customer/account/card/device/merchant tables and raw session/IP fields are not exposed by this client. Sample requests are bounded to 100 rows (the UI uses five); table/column identifiers come only from the reviewed registry. Metadata, samples and grain counts are fixed SQL templates, never user-supplied SQL.
+
+Both canonical KPI nodes are also registered as optional dependencies so their absence is explicit. Initial live metadata showed 18 Gold objects, including a dbt temporary table which is **not** selected; the two KPI tables were absent. Do not invent the missing metrics in Streamlit or call their dashboards ready. Current physical tables also do not prove an exact current-source build: selected-column compatibility is checked explicitly and source/build reconciliation remains #98.
+
+Connection success, readable rows and the declared-grain check are separate outcomes. Missing required columns, null/duplicate keys, empty data, query errors and optional missing KPIs must be visible. No financial headline or full dashboard is certified by #94.

@@ -5,10 +5,10 @@ import os
 import re
 import time
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Callable
 
-
-IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,127}\Z")
+from analytics.models import load_models
 
 
 class GoldConnectionError(RuntimeError):
@@ -57,12 +57,26 @@ class GoldReader:
     def __init__(self, settings: Settings | None = None, factory: Callable = connect):
         self.settings = settings or Settings.from_env()
         self.factory = factory
+        self.models = MappingProxyType(load_models())
 
     def _statement(self, operation: str, model: str | None, limit: int) -> str:
         if operation == "ping" and model is None:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
+        if operation in ("columns", "sample", "profile") and model in self.models:
+            specification = self.models[model]
+            relation = f"`gold`.`{specification.alias}`"
+            if operation == "columns":
+                return "DESCRIBE " + relation
+            if operation == "profile":
+                key = f"`{specification.key}`"
+                return (f"SELECT COUNT(*), COUNT(DISTINCT {key}), "
+                        f"SUM(CASE WHEN {key} IS NULL THEN 1 ELSE 0 END) FROM {relation}")
+            if type(limit) is not int or not 1 <= limit <= 100:
+                raise ValueError("Sample size must be an integer between 1 and 100")
+            columns = ", ".join(f"`{name}`" for name in specification.columns)
+            return f"SELECT {columns} FROM {relation} LIMIT {limit}"
         raise ValueError("Only fixed, reviewed Gold read operations are allowed")
 
     def _read(self, operation: str, model: str | None = None, limit: int = 5) -> list:
@@ -100,3 +114,15 @@ class GoldReader:
 
     def inventory(self) -> set[str]:
         return {row[0] for row in self._read("inventory")}
+
+    def columns(self, model: str) -> dict[str, str]:
+        return {row[0]: row[1] for row in self._read("columns", model) if row[0] and not row[0].startswith("#")}
+
+    def sample(self, model: str, limit: int = 5) -> list:
+        return self._read("sample", model, limit)
+
+    def profile(self, model: str) -> dict[str, int]:
+        rows = self._read("profile", model)
+        if len(rows) != 1 or len(rows[0]) != 3:
+            raise GoldConnectionError("Unexpected Gold grain result")
+        return dict(zip(("rows", "distinct_keys", "null_keys"), (int(value or 0) for value in rows[0])))

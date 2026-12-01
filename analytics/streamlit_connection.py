@@ -13,3 +13,13 @@ class HiveGoldConnection(BaseConnection[GoldReader]):
 
     def inventory(self) -> set[str]:
         return self._instance.inventory()
+
+    @property
+    def models(self):
+        return self._instance.models
+
+    def columns(self, model: str) -> dict[str, str]:
+        return self._instance.columns(model)
+
+    def sample(self, model: str, limit: int = 5) -> list:
+        return self._instance.sample(model, limit)
