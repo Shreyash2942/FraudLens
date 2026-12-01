@@ -47,8 +47,12 @@ def connect(settings: Settings):
         lambda: hive.get_installed_sasl(host=settings.host, sasl_auth="PLAIN", service="hive",
                                        username=settings.username, password="x"), "PLAIN", socket)
     # NONE is username-only sandbox transport, not authenticated warehouse RBAC.
-    return hive.Connection(thrift_transport=transport, username=settings.username, database="gold",
-                           configuration={"hive.query.timeout.seconds": str(settings.timeout_seconds)})
+    try:
+        return hive.Connection(thrift_transport=transport, username=settings.username, database="gold",
+                               configuration={"hive.query.timeout.seconds": str(settings.timeout_seconds)})
+    except Exception:
+        transport.close()
+        raise
 
 
 class GoldReader:

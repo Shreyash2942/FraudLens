@@ -9,7 +9,7 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 | Order | Issue | Delivery |
 | --- | --- | --- |
 | P0 | #93 | Audience, reporting questions, scope/controls and source-model mapping; four task commits. |
-| P0 | #94 | Choose compatible no-cost BI and demonstrate read-only Gold access, schema visibility, key/data quality and stability. |
+| P0 | #94 | [Streamlit/Hive connection](../../analytics/connection-guide.md): ten required facts/dimensions read live, column/key checks pass and three repeated access checks pass. Application query allowlist; no server-enforced read-only account is claimed. |
 | P0 alongside build | #98 | Resolve known KPI contract/test/description and grain/currency gaps, then reconcile every published visual against dbt. |
 | P1 | #95 | Executive daily activity and qualified build-wide portfolio context. |
 | P1 | #96 | Fraud Operations alert/status/severity/ownership context. |
@@ -18,3 +18,5 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 | P1 | #100 | Analytics connection/usage/refresh/provenance documentation and portfolio handoff. |
 
 Issue #93 identifies gates; it does not silently amend KPI SQL or tests. #98 may begin before dependent panels are published, despite its later issue number. Parent #92 remains open until actual access, dashboards, reconciliation, usability and documentation evidence exist. The separate Phase 8 documentation PR #129 is not merged by this phase's scope work.
+
+Live #94 metadata found the two canonical KPI tables absent. They must be materialized/qualified before dependent KPI visuals are called ready; the client exposes that gap instead of duplicating formulas. Physical tables also need current-source/build/freshness reconciliation under #98. No Gold tables were created or altered by the connection work.

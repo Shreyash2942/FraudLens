@@ -6,7 +6,7 @@ from streamlit.testing.v1 import AppTest
 
 from analytics.gold import GoldConnectionError
 from analytics.models import load_models
-from analytics.validate_connection import validate
+from analytics.validate_connection import stability, validate
 
 
 def reader_fixture():
@@ -53,6 +53,36 @@ def test_validation_preserves_failures_and_hides_provider_details():
     reader.ping.side_effect = GoldConnectionError("PRIVATE_CANARY")
     report = validate(reader)
     assert not report["valid"] and "PRIVATE_CANARY" not in str(report)
+
+
+def test_stability_uses_uncached_reads_and_does_not_hide_an_intermittent_failure():
+    reader = reader_fixture()
+    reader.ping.side_effect = [True, GoldConnectionError("unavailable"), True]
+    report = stability(reader, 3, 0)
+    assert not report["valid"] and [r["valid"] for r in report["attempts"]] == [True, False, True]
+    assert reader.ping.call_count == 3
+    reader.profile.assert_not_called()
+
+
+def test_stability_detects_schema_change_between_attempts():
+    reader = reader_fixture()
+    with patch("analytics.validate_connection.validate") as access:
+        access.side_effect = [
+            {"valid": True, "connection_ok": True, "models": {"x": {"state": "readable", "selected_column_types": {"id": kind}}}}
+            for kind in ("string", "int")]
+        assert not stability(reader, 2, 0)["valid"]
+
+
+def test_stability_attempts_are_bounded_before_network():
+    reader = reader_fixture()
+    for count in (0, 1, 11, True):
+        try:
+            stability(reader, count, 0)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unbounded stability count was accepted")
+    reader.ping.assert_not_called()
 
 
 def test_app_checks_live_connection_and_displays_missing_kpi_warning():

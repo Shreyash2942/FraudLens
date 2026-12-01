@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from analytics.gold import GoldConnectionError, GoldReader, Settings
+from analytics.gold import GoldConnectionError, GoldReader, Settings, connect
 from analytics.models import load_models
 
 
@@ -102,3 +102,10 @@ def test_missing_kpi_relations_are_not_replaced_by_fabricated_metrics():
     models = load_models()
     assert sum(m.required for m in models.values()) == 10
     assert {m.name for m in models.values() if not m.required} == {"kpi_daily_fraud_operations", "kpi_portfolio_risk_snapshot"}
+
+
+def test_failed_session_handshake_closes_transport():
+    with patch("thrift_sasl.TSaslClientTransport") as transport, \
+         patch("pyhive.hive.Connection", side_effect=RuntimeError("private")), pytest.raises(RuntimeError):
+        connect(Settings())
+    transport.return_value.close.assert_called_once()

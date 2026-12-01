@@ -49,3 +49,19 @@ This queries live metadata, a two-row bounded sample and row/distinct/null-key c
 The [November 30 live access evidence](evidence/issue-94-schema-access.json) records ten required models with all selected columns, nonempty data and unique/non-null keys: 1,400 transaction rows, 70 alert rows, 1,400 payment-event rows, 91 daily rows; date/channel/business-unit/team/branch/region dimension counts 91/1,400/6/8/16/4. The two KPI tables were not built. Row grain checks took roughly 20–25 seconds each on local Hive; bounded samples were sub-second in the initial probe. An earlier diagnostic with a 25-second server budget timed out on a cold count; the configured 60-second audit completed. This is observed local performance, not a benchmark/SLA or full KPI reconciliation.
 
 `checkout_commit` is the checked-out Git revision at test time; `tracked_changes_present=true` means staged task implementation was also tested. The `source_file_sha256` values identify the actual code/configuration used. Do not interpret the checkout SHA alone as an immutable tested-tree claim. Downstream #98 still owns metric semantics, cross-model coverage, currencies, fan-out/filter reconciliation and freshness.
+
+## Repeated checks and recovery
+
+```text
+python -m analytics.validate_connection --stage stability --attempts 3 --report .ci-artifacts/issue94-stability.json
+```
+
+Each attempt reads live metadata and bounded samples for all ten required models, without repeating the expensive full grain scan. Every operation gets a new session. A failed attempt or changing selected-column type fingerprint fails the overall check; optional missing KPI dependencies remain explicit. This is a short local stability sample, not a long-term availability guarantee or bulk-query performance qualification.
+
+[Connection/stability evidence](evidence/issue-94-connection-stability.json) records three passing attempts, the initial schema/key audit, a closed-loopback-port failure followed by a successful fresh connection and sample, and application rejection of a write-operation request before any network access. The actual Hive service was not stopped. Offline tests exercise deadline cancellation, cleanup, malformed model/column/target rejection, missing/incompatible data, intermittent failures and rendered UI states. A live Streamlit AppTest separately exercised real Hive connection and five-row display; HTTP health was `ok` and the listener was verified at loopback only. No screenshot or browser-based visual review is claimed.
+
+Full local regression passed 155 tests/1,471 subtests with two Linux-only skips. These include 34 analytics tests; unit UI/data-provider fixtures are distinct from the separately recorded live access/AppTest checks. The source audit's query/access functions are unchanged in the final follow-up; added stability/CLI behavior and failed-handshake cleanup have their own tests. Evidence distinguishes these source snapshots and uses LF-normalized hashes matching Git blobs.
+
+If connection variables change, restart the local client to refresh the cached configuration. On schema/read failure inspect the report state and local Hive/build configuration; do not dump provider exceptions or private environment values. Cold full counts can exceed a short budget; use the documented bounded timeout, record the failure and retry explicitly. Missing KPI relations require a reviewed Gold build, not a fake metric or a larger query timeout.
+
+The four #94 task commits cover connection (`6e7f08c`), curated models (`6d848ce`), schema/data/grain evidence (`7e7a06a`) and stability/recovery/evidence in the containing fourth commit. Required PR CI covers the implementation; its tests do not contact the owner's local Hive. Source/BI access is now established for the selected subset; dashboard completion, canonical KPI availability/parity, source currency/coverage and actual pipeline freshness remain downstream gates.
