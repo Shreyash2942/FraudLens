@@ -37,3 +37,15 @@ The connection facade caches configuration only. Each read opens and closes its 
 Both canonical KPI nodes are also registered as optional dependencies so their absence is explicit. Initial live metadata showed 18 Gold objects, including a dbt temporary table which is **not** selected; the two KPI tables were absent. Do not invent the missing metrics in Streamlit or call their dashboards ready. Current physical tables also do not prove an exact current-source build: selected-column compatibility is checked explicitly and source/build reconciliation remains #98.
 
 Connection success, readable rows and the declared-grain check are separate outcomes. Missing required columns, null/duplicate keys, empty data, query errors and optional missing KPIs must be visible. No financial headline or full dashboard is certified by #94.
+
+## Validate visibility and access
+
+```text
+python -m analytics.validate_connection --report .ci-artifacts/issue94-access.json
+```
+
+This queries live metadata, a two-row bounded sample and row/distinct/null-key counts for each selected present model. It fails on missing required models/columns, unexpected key types, empty required data, read errors or invalid grain. The two absent optional KPI dependencies are recorded explicitly. `--skip-grain` performs only metadata/sample access checks and does not establish unique keys. Reports contain column types, counts/timings and source-file fingerprints, not sample row values or private provider messages.
+
+The [November 30 live access evidence](evidence/issue-94-schema-access.json) records ten required models with all selected columns, nonempty data and unique/non-null keys: 1,400 transaction rows, 70 alert rows, 1,400 payment-event rows, 91 daily rows; date/channel/business-unit/team/branch/region dimension counts 91/1,400/6/8/16/4. The two KPI tables were not built. Row grain checks took roughly 20–25 seconds each on local Hive; bounded samples were sub-second in the initial probe. An earlier diagnostic with a 25-second server budget timed out on a cold count; the configured 60-second audit completed. This is observed local performance, not a benchmark/SLA or full KPI reconciliation.
+
+`checkout_commit` is the checked-out Git revision at test time; `tracked_changes_present=true` means staged task implementation was also tested. The `source_file_sha256` values identify the actual code/configuration used. Do not interpret the checkout SHA alone as an immutable tested-tree claim. Downstream #98 still owns metric semantics, cross-model coverage, currencies, fan-out/filter reconciliation and freshness.
