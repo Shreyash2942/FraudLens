@@ -1,0 +1,102 @@
+"""Fixed read-only Hive operations; no arbitrary SQL or remote connection targets."""
+from __future__ import annotations
+
+import os
+import re
+import time
+from dataclasses import dataclass
+from typing import Callable
+
+
+IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,127}\Z")
+
+
+class GoldConnectionError(RuntimeError):
+    """Sanitized data-access failure safe to show in the local client."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    host: str = "127.0.0.1"
+    port: int = 10004
+    username: str = "datalab"
+    timeout_seconds: int = 60
+
+    def __post_init__(self) -> None:
+        if (self.host not in ("127.0.0.1", "localhost") or type(self.port) is not int or not 1 <= self.port <= 65535
+                or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", self.username)
+                or type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= 120):
+            raise ValueError("BI settings require a loopback Hive target and bounded timeout")
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        return cls(host=os.getenv("FRAUDLENS_BI_HOST", "127.0.0.1"), port=int(os.getenv("FRAUDLENS_BI_PORT", "10004")),
+                   username=os.getenv("FRAUDLENS_BI_USER", "datalab"),
+                   timeout_seconds=int(os.getenv("FRAUDLENS_BI_TIMEOUT_SECONDS", "60")))
+
+
+def connect(settings: Settings):
+    """Explicit socket timeout and SASL PLAIN for the sandbox's Hive auth=NONE."""
+    from pyhive import hive
+    from thrift.transport.TSocket import TSocket
+    from thrift_sasl import TSaslClientTransport
+
+    socket = TSocket(settings.host, settings.port)
+    socket.setTimeout(settings.timeout_seconds * 1000)
+    transport = TSaslClientTransport(
+        lambda: hive.get_installed_sasl(host=settings.host, sasl_auth="PLAIN", service="hive",
+                                       username=settings.username, password="x"), "PLAIN", socket)
+    # NONE is username-only sandbox transport, not authenticated warehouse RBAC.
+    return hive.Connection(thrift_transport=transport, username=settings.username, database="gold",
+                           configuration={"hive.query.timeout.seconds": str(settings.timeout_seconds)})
+
+
+class GoldReader:
+    """Each operation owns and closes its session, including on failure."""
+
+    def __init__(self, settings: Settings | None = None, factory: Callable = connect):
+        self.settings = settings or Settings.from_env()
+        self.factory = factory
+
+    def _statement(self, operation: str, model: str | None, limit: int) -> str:
+        if operation == "ping" and model is None:
+            return "SELECT 1"
+        if operation == "inventory" and model is None:
+            return "SHOW TABLES IN `gold`"
+        raise ValueError("Only fixed, reviewed Gold read operations are allowed")
+
+    def _read(self, operation: str, model: str | None = None, limit: int = 5) -> list:
+        statement = self._statement(operation, model, limit)  # Reject before opening a socket.
+        connection = cursor = None
+        try:
+            connection = self.factory(self.settings)
+            cursor = connection.cursor()
+            cursor.execute(statement, async_=True)
+            deadline = time.monotonic() + self.settings.timeout_seconds
+            # Hive TOperationState: initialized=0, running=1, pending=7; finished=2.
+            while True:
+                state = cursor.poll().operationState
+                if state == 2:
+                    break
+                if state not in (0, 1, 7):
+                    raise GoldConnectionError("Gold operation did not complete")
+                if time.monotonic() >= deadline:
+                    cursor.cancel()
+                    raise GoldConnectionError("Gold read timed out; the operation was cancelled")
+                time.sleep(0.1)
+            return cursor.fetchall()
+        except Exception:
+            raise GoldConnectionError("Gold read failed; check the local Hive service, schema and timeout") from None
+        finally:
+            for resource in (cursor, connection):
+                if resource is not None:
+                    try:
+                        resource.close()
+                    except Exception:
+                        pass
+
+    def ping(self) -> bool:
+        return self._read("ping") == [(1,)]
+
+    def inventory(self) -> set[str]:
+        return {row[0] for row in self._read("inventory")}
