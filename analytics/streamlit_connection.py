@@ -26,3 +26,6 @@ class HiveGoldConnection(BaseConnection[GoldReader]):
 
     def executive_daily(self) -> list[dict]:
         return self._instance.executive_daily()
+
+    def executive_data(self) -> dict[str, list[dict]]:
+        return self._instance.executive_data()

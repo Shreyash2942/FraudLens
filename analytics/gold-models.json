@@ -164,7 +164,32 @@
         "total_fraud_alerts",
         "high_risk_payment_event_rate_pct",
         "open_alert_backlog_rate_pct",
-        "open_case_backlog_rate_pct"
+        "open_case_backlog_rate_pct",
+        "open_alert_count",
+        "high_risk_payment_event_count",
+        "pipeline_run_id"
+      ]
+    },
+    "kpi_executive_periods": {
+      "alias": "gold_kpi_executive_periods",
+      "kind": "kpi",
+      "required": false,
+      "key": "period_key",
+      "columns": [
+        "period_key",
+        "period_start",
+        "period_end",
+        "observed_days",
+        "total_transactions",
+        "total_fraud_alerts",
+        "high_severity_alert_count",
+        "alerts_with_cases_count",
+        "alert_rate_pct",
+        "high_severity_alert_rate_pct",
+        "fraud_case_open_rate_pct",
+        "daily_pipeline_run_id",
+        "pipeline_run_id",
+        "pipeline_processed_at_utc"
       ]
     }
   }

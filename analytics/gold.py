@@ -68,10 +68,14 @@ class GoldReader:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
-        if operation == "executive_daily" and model == "kpi_daily_fraud_operations":
+        executive = {"executive_daily": ("kpi_daily_fraud_operations", "metric_date", 3661),
+                     "executive_periods": ("kpi_executive_periods", "period_key", 122),
+                     "executive_snapshot": ("kpi_portfolio_risk_snapshot", "snapshot_at_utc", 2)}
+        if operation in executive and model == executive[operation][0]:
             specification = self.models[model]
             columns = ", ".join(f"`{name}`" for name in specification.columns)
-            return f"SELECT {columns} FROM `gold`.`{specification.alias}` ORDER BY `metric_date` LIMIT 3661"
+            _, key, bound = executive[operation]
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` ORDER BY `{key}` LIMIT {bound}"
         if operation in ("columns", "sample", "profile") and model in self.models:
             specification = self.models[model]
             relation = f"`gold`.`{specification.alias}`"
@@ -141,3 +145,13 @@ class GoldReader:
             raise GoldConnectionError("Executive date coverage exceeds the reviewed read limit")
         columns = self.models["kpi_daily_fraud_operations"].columns
         return [dict(zip(columns, row)) for row in rows]
+
+    def executive_data(self) -> dict[str, list[dict]]:
+        data = {"daily": self.executive_daily()}
+        for name, model, bound in (("periods", "kpi_executive_periods", 122),
+                                   ("snapshot", "kpi_portfolio_risk_snapshot", 2)):
+            rows = self._read("executive_" + name, model)
+            if len(rows) >= bound:
+                raise GoldConnectionError("Executive result exceeds its reviewed grain or read limit")
+            data[name] = [dict(zip(self.models[model].columns, row)) for row in rows]
+        return data
