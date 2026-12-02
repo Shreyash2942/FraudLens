@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from math import isfinite
 
 import streamlit as st
+import pandas as pd
 
 from analytics.gold import GoldConnectionError
 from analytics.streamlit_connection import HiveGoldConnection
@@ -39,6 +40,14 @@ def daily_records(rows: list[dict]) -> list[dict]:
     return sorted(result, key=lambda row: row["metric_date"])
 
 
+def trend_frame(rows: list[dict]) -> pd.DataFrame:
+    """Keep counts at daily grain; missing observations remain gaps, not zeros."""
+    frame = pd.DataFrame(rows).set_index("metric_date")
+    frame.index = pd.to_datetime(frame.index)
+    return frame[["total_transactions", "total_fraud_alerts", "alert_rate_pct"]].reindex(
+        pd.date_range(frame.index.min(), frame.index.max(), freq="D", name="Date"))
+
+
 def render_executive() -> None:
     st.title("Executive overview")
     st.caption("FraudLens · synthetic portfolio · global Gold activity")
@@ -65,3 +74,15 @@ def render_executive() -> None:
               help="Gold alert count / transaction count × 100. Activity proxy, not confirmed fraud incidence; may exceed 100%.")
     st.caption(f"Latest observed day: {latest['metric_date']} · no matched transaction/alert cohort is implied.")
     st.caption("A zero transaction denominator is not evidence of zero fraud; monetary recovery metrics remain gated.")
+    render_trends(rows)
+
+
+def render_trends(rows: list[dict]) -> None:
+    frame = trend_frame(rows)
+    st.subheader("Daily activity")
+    st.caption("Independent activity clocks: transactions by transaction date; alerts by alert-created date. Fraud volume means alert count.")
+    st.write("Transactions")
+    st.line_chart(frame, y="total_transactions", y_label="Transactions", color="#2563EB", height=220)
+    st.write("Fraud alerts")
+    st.line_chart(frame, y="total_fraud_alerts", y_label="Alerts", color="#E11D48", height=220)
+    st.caption(f"{len(rows):,} observed days from {rows[0]['metric_date']} to {rows[-1]['metric_date']}. Missing dates remain gaps; no synthetic zero-fill or matched cohort.")

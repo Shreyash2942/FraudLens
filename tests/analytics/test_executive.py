@@ -7,7 +7,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from analytics.executive import ExecutiveDataError, daily_records
+from analytics.executive import ExecutiveDataError, daily_records, trend_frame
 
 
 def daily(day="2026-01-01", transactions=100, alerts=5, rate="5"):
@@ -30,6 +30,13 @@ def test_invalid_data_does_not_become_a_zero_metric(change):
 def test_duplicate_daily_grain_is_rejected():
     with pytest.raises(ExecutiveDataError):
         daily_records([daily(), daily()])
+
+
+def test_trends_preserve_source_counts_and_missing_days():
+    frame = trend_frame(daily_records([daily(), daily("2026-01-03", 0, 7, "0")]))
+    assert frame["total_transactions"].tolist()[0] == 100
+    assert frame["total_fraud_alerts"].tolist()[2] == 7
+    assert frame.iloc[1].isna().all()
 
 
 def test_executive_loads_source_rate_and_clears_failed_refresh():
