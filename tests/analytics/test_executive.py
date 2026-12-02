@@ -81,3 +81,27 @@ def test_bundle_rejects_inconsistent_coverage_or_build(fault):
         data["snapshot"] *= 2
     with pytest.raises(ExecutiveDataError):
         executive_records(data)
+
+
+@pytest.mark.parametrize("empty", [True, False])
+def test_dashboard_distinguishes_missing_data_and_zero_denominator(empty):
+    data = bundle()
+    if empty:
+        data = {"daily": [], "periods": [], "snapshot": []}
+    else:
+        for row in data["daily"] + data["periods"]:
+            row["total_transactions"] = 0
+            row["alert_rate_pct"] = 0
+    reader = Mock()
+    reader.executive_data.return_value = data
+    st.cache_resource.clear()
+    with patch("analytics.streamlit_connection.GoldReader", return_value=reader):
+        app = AppTest.from_file(str(Path(__file__).resolve().parents[2] / "analytics/app.py"), default_timeout=15).run()
+        app.button[0].click().run()
+        assert not app.exception
+        if empty:
+            assert not app.metric and "not a measured zero" in app.info[0].value
+        else:
+            assert app.metric[0].value == "Not applicable"
+            app.selectbox[0].select("2026-01").run()
+            assert not app.exception and app.metric[0].value == "Not applicable"

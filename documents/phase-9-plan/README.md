@@ -11,7 +11,7 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 | P0 | #93 | Audience, reporting questions, scope/controls and source-model mapping; four task commits. |
 | P0 | #94 | [Streamlit/Hive connection](../../analytics/connection-guide.md): ten required facts/dimensions read live, column/key checks pass and three repeated access checks pass. Application query allowlist; no server-enforced read-only account is claimed. |
 | P0 alongside build | #98 | Resolve known KPI contract/test/description and grain/currency gaps, then reconcile every published visual against dbt. |
-| P1 | #95 | Executive daily activity and qualified build-wide portfolio context. |
+| P1 | #95 | [Executive overview](../../analytics/executive-dashboard.md): live activity cards, daily trends, governed ALL/month ratios and separate whole-build context. |
 | P1 | #96 | Fraud Operations alert/status/severity/ownership context. |
 | P1 | #97 | Transaction & Channel Analysis at transaction grain. |
 | P1 | #99 | Usability, filtering, drill-through and measured demo performance. |
@@ -20,3 +20,5 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 Issue #93 identifies gates; it does not silently amend KPI SQL or tests. #98 may begin before dependent panels are published, despite its later issue number. Parent #92 remains open until actual access, dashboards, reconciliation, usability and documentation evidence exist. The separate Phase 8 documentation PR #129 is not merged by this phase's scope work.
 
 Live #94 metadata found the two canonical KPI tables absent. They must be materialized/qualified before dependent KPI visuals are called ready; the client exposes that gap instead of duplicating formulas. Physical tables also need current-source/build/freshness reconciliation under #98. No Gold tables were created or altered by the connection work.
+
+Issue #95 materialized and narrowly qualified the canonical KPIs plus a new executive period model. The activity-proxy definition and conflicting rate bound/schema prose are aligned for this page; no confirmed-fraud or monetary headline is published. Source-count and period-ratio SQL tests, build-aware bundle checks and desktop/mobile browser evidence qualify this slice. Full upstream build freshness and remaining dashboards/currencies/joins still belong to #98.

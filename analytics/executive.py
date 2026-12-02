@@ -104,8 +104,9 @@ def render_executive() -> None:
     st.write("Monitor transaction and fraud-alert activity using governed warehouse KPIs.")
     if st.button("Load Gold dashboard", type="primary"):
         try:
-            connection = st.connection("fraudlens_gold", type=HiveGoldConnection)
-            data = executive_records(connection.executive_data())
+            with st.spinner("Reading local Gold outputs; cold Hive queries can take a minute."):
+                connection = st.connection("fraudlens_gold", type=HiveGoldConnection)
+                data = executive_records(connection.executive_data())
             st.session_state["executive_data"] = data
             st.session_state["executive_loaded_at"] = datetime.now(timezone.utc).isoformat()
         except (GoldConnectionError, ExecutiveDataError):
@@ -132,10 +133,11 @@ def render_executive() -> None:
     columns[3].metric("High-severity alerts", f"{period['high_severity_alert_count']:,}", border=True,
                       help="HIGH or CRITICAL severity, using recorded Gold classifications.")
     st.caption(f"{period['period_start']} to {period['period_end']} · {period['observed_days']} observed days · global activity; no matched cohort implied.")
+    st.caption(f"Loaded {st.session_state['executive_loaded_at']} · latest activity date {data['daily'][-1]['metric_date']}. Refresh is manual; build time is not source freshness.")
     render_trends(rows)
     st.subheader("Alert activity rate")
     rates = trend_frame(rows)[["alert_rate_pct"]]
-    rates.loc[[r["metric_date"] for r in rows if not r["total_transactions"]], "alert_rate_pct"] = float("nan")
+    rates.loc[pd.to_datetime([r["metric_date"] for r in rows if not r["total_transactions"]]), "alert_rate_pct"] = float("nan")
     st.line_chart(rates, y="alert_rate_pct", y_label="Activity rate (%)", color="#7C3AED", height=180)
     st.caption("Daily Gold ratios; zero-transaction days have no applicable rate. Period rate uses aggregated Gold counts, never an average of this line.")
     snapshot = data["snapshot"][0]
@@ -144,15 +146,19 @@ def render_executive() -> None:
     left, right = st.columns(2)
     left.metric("High-risk payment events", f"{snapshot['high_risk_payment_event_count']:,}", border=True)
     right.metric("Open alerts", f"{snapshot['open_alert_count']:,}", border=True)
-    st.caption("Confirmed fraud incidence, monetary loss and recovery headlines remain unavailable pending classification/currency reconciliation (#98).")
+    with st.expander("Definitions and coverage"):
+        st.write("Fraud alerts are recorded alerts, not confirmed fraud cases. Activity rate divides alert count by transaction count and may exceed 100%. A zero transaction denominator is shown as not applicable.")
+        st.write("Only date periods apply to the daily cards and charts. The portfolio snapshot covers the entire build. No channel, team, region or currency filters apply to these global aggregates.")
+        st.write("Confirmed fraud incidence, monetary loss and recovery headlines require classification and currency reconciliation before publication.")
+        st.caption(f"Daily build: {period['daily_pipeline_run_id']} | Period build: {period['pipeline_run_id']}")
 
 
 def render_trends(rows: list[dict]) -> None:
     frame = trend_frame(rows)
     st.subheader("Daily activity")
     st.caption("Independent activity clocks: transactions by transaction date; alerts by alert-created date. Fraud volume means alert count.")
-    st.write("Transactions")
+    st.markdown("**Transactions**")
     st.line_chart(frame, y="total_transactions", y_label="Transactions", color="#2563EB", height=220)
-    st.write("Fraud alerts")
+    st.markdown("**Fraud alerts**")
     st.line_chart(frame, y="total_fraud_alerts", y_label="Alerts", color="#E11D48", height=220)
     st.caption(f"{len(rows):,} observed days from {rows[0]['metric_date']} to {rows[-1]['metric_date']}. Missing dates remain gaps; no synthetic zero-fill or matched cohort.")

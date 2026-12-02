@@ -68,14 +68,15 @@ class GoldReader:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
-        executive = {"executive_daily": ("kpi_daily_fraud_operations", "metric_date", 3661),
-                     "executive_periods": ("kpi_executive_periods", "period_key", 122),
-                     "executive_snapshot": ("kpi_portfolio_risk_snapshot", "snapshot_at_utc", 2)}
+        executive = {"executive_daily": ("kpi_daily_fraud_operations", 3661),
+                     "executive_periods": ("kpi_executive_periods", 122),
+                     "executive_snapshot": ("kpi_portfolio_risk_snapshot", 2)}
         if operation in executive and model == executive[operation][0]:
             specification = self.models[model]
             columns = ", ".join(f"`{name}`" for name in specification.columns)
-            _, key, bound = executive[operation]
-            return f"SELECT {columns} FROM `gold`.`{specification.alias}` ORDER BY `{key}` LIMIT {bound}"
+            # The bounded result is sorted/validated in the client; avoid a Hive MR global sort.
+            _, bound = executive[operation]
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` LIMIT {bound}"
         if operation in ("columns", "sample", "profile") and model in self.models:
             specification = self.models[model]
             relation = f"`gold`.`{specification.alias}`"

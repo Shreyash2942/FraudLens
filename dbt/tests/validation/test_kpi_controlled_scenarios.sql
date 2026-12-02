@@ -43,6 +43,8 @@ with transaction_daily as (
     from snapshot_components
     group by metric
     having sum(expected) <> sum(actual)
+), all_failures as (
+    select * from daily_failures
+    union all select * from snapshot_failures
 )
-select * from daily_failures
-union all select * from snapshot_failures
+select * from all_failures
