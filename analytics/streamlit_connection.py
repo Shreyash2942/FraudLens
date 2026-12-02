@@ -23,3 +23,6 @@ class HiveGoldConnection(BaseConnection[GoldReader]):
 
     def sample(self, model: str, limit: int = 5) -> list:
         return self._instance.sample(model, limit)
+
+    def executive_daily(self) -> list[dict]:
+        return self._instance.executive_daily()

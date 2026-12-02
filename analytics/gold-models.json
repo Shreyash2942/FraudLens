@@ -2,17 +2,170 @@
   "schema_version": 1,
   "database": "gold",
   "models": {
-    "fact_transactions": {"alias": "gold_fact_transactions", "kind": "fact", "required": true, "key": "payment_transaction_id", "columns": ["payment_transaction_id", "transaction_date", "transaction_status", "transaction_currency_code", "booking_amount", "payment_rail_code", "is_cross_border", "is_reversal", "channel_event_id"]},
-    "fact_fraud_alerts": {"alias": "gold_fact_fraud_alerts", "kind": "fact", "required": true, "key": "fraud_alert_id", "columns": ["fraud_alert_id", "alert_created_date", "alert_status", "alert_severity", "queue_code", "owning_business_unit_id", "owning_analyst_team_id", "is_sla_breached"]},
-    "fact_payment_events": {"alias": "gold_fact_payment_events", "kind": "fact", "required": true, "key": "payment_instruction_id", "columns": ["payment_instruction_id", "payment_event_date", "instruction_status", "payment_rail_code", "is_high_risk_payment_event", "risk_signal_count", "fraud_alert_count", "open_alert_count"]},
-    "fact_daily_fraud_metrics": {"alias": "gold_fact_daily_fraud_metrics", "kind": "fact", "required": true, "key": "metric_date", "columns": ["metric_date", "total_transactions", "total_fraud_alerts", "high_severity_alert_count", "alerts_with_cases_count", "reversed_transaction_count", "cross_border_transaction_count"]},
-    "dim_date": {"alias": "gold_dim_date", "kind": "dimension", "required": true, "key": "calendar_date", "columns": ["calendar_date", "calendar_year", "calendar_month"]},
-    "dim_channel": {"alias": "gold_dim_channel", "kind": "dimension", "required": true, "key": "channel_event_id", "columns": ["channel_event_id", "channel_code", "branch_id"]},
-    "dim_business_unit": {"alias": "gold_dim_business_unit", "kind": "dimension", "required": true, "key": "business_unit_id", "columns": ["business_unit_id", "business_unit_name", "region_id"]},
-    "dim_analyst_team": {"alias": "gold_dim_analyst_team", "kind": "dimension", "required": true, "key": "analyst_team_id", "columns": ["analyst_team_id", "analyst_team_name", "business_unit_id", "region_id"]},
-    "dim_branch": {"alias": "gold_dim_branch", "kind": "dimension", "required": true, "key": "branch_id", "columns": ["branch_id", "branch_name", "region_id", "country_code"]},
-    "dim_region": {"alias": "gold_dim_region", "kind": "dimension", "required": true, "key": "region_id", "columns": ["region_id", "region_code", "region_name"]},
-    "kpi_daily_fraud_operations": {"alias": "gold_kpi_daily_fraud_operations", "kind": "kpi", "required": false, "key": "metric_date", "columns": ["metric_date", "total_transactions", "total_fraud_alerts", "alert_rate_pct", "high_severity_alert_rate_pct", "fraud_case_open_rate_pct", "reversal_rate_pct"]},
-    "kpi_portfolio_risk_snapshot": {"alias": "gold_kpi_portfolio_risk_snapshot", "kind": "kpi", "required": false, "key": "snapshot_at_utc", "columns": ["snapshot_at_utc", "total_payment_events", "total_fraud_alerts", "high_risk_payment_event_rate_pct", "open_alert_backlog_rate_pct", "open_case_backlog_rate_pct"]}
+    "fact_transactions": {
+      "alias": "gold_fact_transactions",
+      "kind": "fact",
+      "required": true,
+      "key": "payment_transaction_id",
+      "columns": [
+        "payment_transaction_id",
+        "transaction_date",
+        "transaction_status",
+        "transaction_currency_code",
+        "booking_amount",
+        "payment_rail_code",
+        "is_cross_border",
+        "is_reversal",
+        "channel_event_id"
+      ]
+    },
+    "fact_fraud_alerts": {
+      "alias": "gold_fact_fraud_alerts",
+      "kind": "fact",
+      "required": true,
+      "key": "fraud_alert_id",
+      "columns": [
+        "fraud_alert_id",
+        "alert_created_date",
+        "alert_status",
+        "alert_severity",
+        "queue_code",
+        "owning_business_unit_id",
+        "owning_analyst_team_id",
+        "is_sla_breached"
+      ]
+    },
+    "fact_payment_events": {
+      "alias": "gold_fact_payment_events",
+      "kind": "fact",
+      "required": true,
+      "key": "payment_instruction_id",
+      "columns": [
+        "payment_instruction_id",
+        "payment_event_date",
+        "instruction_status",
+        "payment_rail_code",
+        "is_high_risk_payment_event",
+        "risk_signal_count",
+        "fraud_alert_count",
+        "open_alert_count"
+      ]
+    },
+    "fact_daily_fraud_metrics": {
+      "alias": "gold_fact_daily_fraud_metrics",
+      "kind": "fact",
+      "required": true,
+      "key": "metric_date",
+      "columns": [
+        "metric_date",
+        "total_transactions",
+        "total_fraud_alerts",
+        "high_severity_alert_count",
+        "alerts_with_cases_count",
+        "reversed_transaction_count",
+        "cross_border_transaction_count"
+      ]
+    },
+    "dim_date": {
+      "alias": "gold_dim_date",
+      "kind": "dimension",
+      "required": true,
+      "key": "calendar_date",
+      "columns": [
+        "calendar_date",
+        "calendar_year",
+        "calendar_month"
+      ]
+    },
+    "dim_channel": {
+      "alias": "gold_dim_channel",
+      "kind": "dimension",
+      "required": true,
+      "key": "channel_event_id",
+      "columns": [
+        "channel_event_id",
+        "channel_code",
+        "branch_id"
+      ]
+    },
+    "dim_business_unit": {
+      "alias": "gold_dim_business_unit",
+      "kind": "dimension",
+      "required": true,
+      "key": "business_unit_id",
+      "columns": [
+        "business_unit_id",
+        "business_unit_name",
+        "region_id"
+      ]
+    },
+    "dim_analyst_team": {
+      "alias": "gold_dim_analyst_team",
+      "kind": "dimension",
+      "required": true,
+      "key": "analyst_team_id",
+      "columns": [
+        "analyst_team_id",
+        "analyst_team_name",
+        "business_unit_id",
+        "region_id"
+      ]
+    },
+    "dim_branch": {
+      "alias": "gold_dim_branch",
+      "kind": "dimension",
+      "required": true,
+      "key": "branch_id",
+      "columns": [
+        "branch_id",
+        "branch_name",
+        "region_id",
+        "country_code"
+      ]
+    },
+    "dim_region": {
+      "alias": "gold_dim_region",
+      "kind": "dimension",
+      "required": true,
+      "key": "region_id",
+      "columns": [
+        "region_id",
+        "region_code",
+        "region_name"
+      ]
+    },
+    "kpi_daily_fraud_operations": {
+      "alias": "gold_kpi_daily_fraud_operations",
+      "kind": "kpi",
+      "required": false,
+      "key": "metric_date",
+      "columns": [
+        "metric_date",
+        "total_transactions",
+        "total_fraud_alerts",
+        "alert_rate_pct",
+        "high_severity_alert_rate_pct",
+        "fraud_case_open_rate_pct",
+        "reversal_rate_pct",
+        "high_severity_alert_count",
+        "alerts_with_cases_count",
+        "pipeline_run_id",
+        "pipeline_processed_at_utc"
+      ]
+    },
+    "kpi_portfolio_risk_snapshot": {
+      "alias": "gold_kpi_portfolio_risk_snapshot",
+      "kind": "kpi",
+      "required": false,
+      "key": "snapshot_at_utc",
+      "columns": [
+        "snapshot_at_utc",
+        "total_payment_events",
+        "total_fraud_alerts",
+        "high_risk_payment_event_rate_pct",
+        "open_alert_backlog_rate_pct",
+        "open_case_backlog_rate_pct"
+      ]
+    }
   }
 }

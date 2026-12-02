@@ -7,7 +7,7 @@ with daily_violations as (
         'rate_out_of_bounds' as issue
     from {{ ref('kpi_daily_fraud_operations') }}
     where alert_rate_pct < 0
-       or alert_rate_pct > 100
+       -- Alert count / transaction count is an activity ratio, not a bounded cohort probability.
        or high_severity_alert_rate_pct < 0
        or high_severity_alert_rate_pct > 100
        or fraud_case_open_rate_pct < 0

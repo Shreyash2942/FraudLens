@@ -46,13 +46,13 @@ models:
               config:
                 tags: ["quality", "quality_not_null", "quality_critical", "gold", "kpi", "tier_1_critical"]
       - name: alert_rate_pct
-        description: "Percentage of transactions that generated alerts."
+        description: "Alert-created-date count divided by transaction-date count times 100; an activity proxy, not confirmed fraud incidence or a matched cohort. May exceed 100."
         data_tests:
           - not_null:
               config:
                 tags: ["quality", "quality_not_null", "quality_high", "gold", "kpi", "tier_1_critical"]
       - name: high_severity_alert_rate_pct
-        description: "Percentage of transactions with high-severity alerts."
+        description: "Percentage of alerts that have HIGH or CRITICAL severity."
         data_tests:
           - not_null:
               config:
@@ -64,13 +64,13 @@ models:
               config:
                 tags: ["quality", "quality_not_null", "quality_high", "gold", "kpi", "tier_1_critical"]
       - name: recovery_rate_pct
-        description: "Percentage of suspected-fraud amount recovered."
+        description: "Recovered amount divided by loss amount times 100; valid financial interpretation requires compatible currency and coverage."
         data_tests:
           - not_null:
               config:
                 tags: ["quality", "quality_not_null", "quality_high", "gold", "kpi", "tier_1_critical"]
       - name: reversal_rate_pct
-        description: "Percentage of alerts resulting in payment reversal."
+        description: "Reversed transaction count divided by total transaction count times 100."
         data_tests:
           - not_null:
               config:

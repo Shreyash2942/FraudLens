@@ -90,6 +90,7 @@ def test_app_checks_live_connection_and_displays_missing_kpi_warning():
     st.cache_resource.clear()
     with patch("analytics.streamlit_connection.GoldReader", return_value=reader):
         app = AppTest.from_file(str(Path(__file__).resolve().parents[2] / "analytics/app.py"), default_timeout=15).run()
+        app.radio[0].set_value("Gold connection").run()
         assert not app.exception
         reader.ping.assert_not_called()
         app.button[0].click().run()
@@ -107,6 +108,7 @@ def test_app_connection_failure_is_sanitized():
     st.cache_resource.clear()
     with patch("analytics.streamlit_connection.GoldReader", return_value=reader):
         app = AppTest.from_file(str(Path(__file__).resolve().parents[2] / "analytics/app.py"), default_timeout=15).run()
+        app.radio[0].set_value("Gold connection").run()
         app.button[0].click().run()
         assert not app.exception and app.error
         assert "PRIVATE_CANARY" not in str([e.value for e in app.error])

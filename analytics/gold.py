@@ -68,6 +68,10 @@ class GoldReader:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
+        if operation == "executive_daily" and model == "kpi_daily_fraud_operations":
+            specification = self.models[model]
+            columns = ", ".join(f"`{name}`" for name in specification.columns)
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` ORDER BY `metric_date` LIMIT 3661"
         if operation in ("columns", "sample", "profile") and model in self.models:
             specification = self.models[model]
             relation = f"`gold`.`{specification.alias}`"
@@ -130,3 +134,10 @@ class GoldReader:
         if len(rows) != 1 or len(rows[0]) != 3:
             raise GoldConnectionError("Unexpected Gold grain result")
         return dict(zip(("rows", "distinct_keys", "null_keys"), (int(value or 0) for value in rows[0])))
+
+    def executive_daily(self) -> list[dict]:
+        rows = self._read("executive_daily", "kpi_daily_fraud_operations")
+        if len(rows) >= 3661:
+            raise GoldConnectionError("Executive date coverage exceeds the reviewed read limit")
+        columns = self.models["kpi_daily_fraud_operations"].columns
+        return [dict(zip(columns, row)) for row in rows]
