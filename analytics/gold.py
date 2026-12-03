@@ -68,6 +68,10 @@ class GoldReader:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
+        if operation == "operations_alerts" and model == "fact_fraud_alerts":
+            specification = self.models[model]
+            columns = ", ".join(f"`{name}`" for name in specification.columns)
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` LIMIT 10001"
         executive = {"executive_daily": ("kpi_daily_fraud_operations", 3661),
                      "executive_periods": ("kpi_executive_periods", 122),
                      "executive_snapshot": ("kpi_portfolio_risk_snapshot", 2)}
@@ -156,3 +160,12 @@ class GoldReader:
                 raise GoldConnectionError("Executive result exceeds its reviewed grain or read limit")
             data[name] = [dict(zip(self.models[model].columns, row)) for row in rows]
         return data
+
+    def operations_alerts(self) -> list[dict]:
+        rows = self._read("operations_alerts", "fact_fraud_alerts")
+        if len(rows) >= 10001:
+            raise GoldConnectionError("Operational alert coverage exceeds the reviewed read limit")
+        columns = self.models["fact_fraud_alerts"].columns
+        if any(len(row) != len(columns) for row in rows):
+            raise GoldConnectionError("Unexpected operational result shape")
+        return [dict(zip(columns, row)) for row in rows]

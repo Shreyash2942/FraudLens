@@ -32,7 +32,27 @@
         "queue_code",
         "owning_business_unit_id",
         "owning_analyst_team_id",
-        "is_sla_breached"
+        "is_sla_breached",
+        "alert_type_code",
+        "alert_source_code",
+        "signal_type_code",
+        "risk_level",
+        "fraud_case_id",
+        "case_status",
+        "case_opened_at",
+        "case_closed_at",
+        "decision_count",
+        "disposition_count",
+        "alert_created_at",
+        "service_level_due_at",
+        "is_high_severity_alert",
+        "case_priority_code",
+        "case_type_code",
+        "risk_signal_id",
+        "ingestion_batch_id",
+        "lineage_run_id",
+        "pipeline_processed_at_utc",
+        "latest_decided_at"
       ]
     },
     "fact_payment_events": {

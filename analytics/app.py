@@ -3,10 +3,13 @@ import streamlit as st
 
 from analytics.connection_page import render_connection
 from analytics.executive import render_executive
+from analytics.operations import render_operations
 
-st.set_page_config(page_title="FraudLens | Executive overview", page_icon="??", layout="wide")
-page = st.sidebar.radio("Workspace", ["Executive overview", "Gold connection"])
+st.set_page_config(page_title="FraudLens | Analytics", page_icon=":material/analytics:", layout="wide")
+page = st.sidebar.radio("Workspace", ["Executive overview", "Fraud operations", "Gold connection"])
 if page == "Executive overview":
     render_executive()
+elif page == "Fraud operations":
+    render_operations()
 else:
     render_connection()
