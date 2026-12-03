@@ -21,7 +21,8 @@ def alert_frame(rows: list[dict]) -> pd.DataFrame:
     frame = pd.DataFrame(rows)
     required = {"fraud_alert_id", "alert_created_date", "alert_status", "alert_severity", "queue_code",
                 "fraud_case_id", "case_status", "case_priority_code", "case_type_code", "case_opened_at",
-                "case_closed_at", "decision_count", "disposition_count", "latest_decided_at", "is_sla_breached"}
+                "case_closed_at", "decision_count", "disposition_count", "latest_decided_at", "is_sla_breached",
+                "signal_type_code", "risk_level", "alert_type_code", "alert_source_code"}
     if not required <= set(frame.columns):
         raise OperationsDataError("Missing operational columns")
     if (frame["fraud_alert_id"].isna().any() or frame["fraud_alert_id"].duplicated().any()
@@ -32,7 +33,8 @@ def alert_frame(rows: list[dict]) -> pd.DataFrame:
             lambda value: value if type(value) is date else date.fromisoformat(str(value)))
     except (ValueError, TypeError):
         raise OperationsDataError("Invalid alert-created date") from None
-    for name in ("alert_status", "alert_severity", "queue_code", "case_status", "case_priority_code", "case_type_code", "fraud_case_id"):
+    for name in ("alert_status", "alert_severity", "queue_code", "case_status", "case_priority_code", "case_type_code", "fraud_case_id",
+                 "signal_type_code", "risk_level", "alert_type_code", "alert_source_code"):
         if not frame[name].map(lambda value: pd.isna(value) or isinstance(value, str)).all():
             raise OperationsDataError("Invalid recorded classification")
     try:
@@ -75,6 +77,12 @@ def counted(frame: pd.DataFrame, column: str, label: str) -> pd.DataFrame:
     return values.value_counts().rename_axis(label).reset_index(name="Alerts")
 
 
+def pattern_matrix(frame: pd.DataFrame) -> pd.DataFrame:
+    risk = frame["risk_level"].fillna("(Unknown)").replace("", "(Unknown)")
+    severity = frame["alert_severity"].fillna("(Unknown)").replace("", "(Unknown)")
+    return pd.crosstab(risk.rename("Risk level"), severity.rename("Severity"))
+
+
 def render_operations() -> None:
     st.title("Fraud operations")
     st.caption("FraudLens | synthetic portfolio | alert-created-date activity")
@@ -112,6 +120,7 @@ def render_operations() -> None:
         st.markdown("**By queue**")
         st.bar_chart(counted(frame, "queue_code", "Queue"), x="Queue", y="Alerts", color="#2563EB", horizontal=True)
     render_status(frame)
+    render_patterns(frame)
 
 
 def render_status(frame: pd.DataFrame) -> None:
@@ -139,3 +148,18 @@ def render_status(frame: pd.DataFrame) -> None:
     st.dataframe(pd.DataFrame({"Gold flag": ["True", "False", "Unknown"],
                               "Alerts": [(sla == True).sum(), (sla == False).sum(), sla.isna().sum()]}), hide_index=True, width="stretch")
     st.caption("Gold's flag compares case opening with its due time. Unknown flags are not compliant; this is not a live overdue-alert or resolution SLA.")
+
+
+def render_patterns(frame: pd.DataFrame) -> None:
+    st.subheader("Recorded suspicious-pattern breakdowns")
+    st.caption("Alert counts by existing Gold signal/risk classifications. These associations do not establish confirmed fraud, causality or model accuracy.")
+    for pair in (("signal_type_code", "Signal type", "risk_level", "Risk level"),
+                 ("alert_type_code", "Alert type", "alert_source_code", "Alert source")):
+        left, right = st.columns(2)
+        for column, label, container in ((pair[0], pair[1], left), (pair[2], pair[3], right)):
+            with container:
+                st.markdown(f"**{label}**")
+                st.bar_chart(counted(frame, column, label), x=label, y="Alerts", color="#7C3AED", horizontal=True)
+    st.markdown("**Risk level and severity: alert counts**")
+    st.dataframe(pattern_matrix(frame), width="stretch")
+    st.caption("Each alert contributes once to each breakdown. Repeated signals are counted as alert activity, not unique suspicious events; unknown categories remain visible.")
