@@ -32,3 +32,6 @@ class HiveGoldConnection(BaseConnection[GoldReader]):
 
     def operations_alerts(self) -> list[dict]:
         return self._instance.operations_alerts()
+
+    def operations_data(self) -> dict[str, list[dict]]:
+        return self._instance.operations_data()

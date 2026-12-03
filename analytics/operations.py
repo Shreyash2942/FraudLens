@@ -52,6 +52,8 @@ def alert_frame(rows: list[dict]) -> pd.DataFrame:
     if not frame["is_sla_breached"].map(lambda value: pd.isna(value) or isinstance(value, bool)).all():
         raise OperationsDataError("Invalid nullable SLA flag")
     no_case = frame["fraud_case_id"].isna()
+    if not frame.loc[~no_case, "fraud_case_id"].map(lambda value: bool(value.strip())).all():
+        raise OperationsDataError("Empty case identifier")
     if (frame.loc[no_case, "case_status"].notna().any()
             or frame.loc[no_case, ["decision_count", "disposition_count"]].any().any()):
         raise OperationsDataError("Case context without a case identifier")
@@ -78,9 +80,68 @@ def counted(frame: pd.DataFrame, column: str, label: str) -> pd.DataFrame:
 
 
 def pattern_matrix(frame: pd.DataFrame) -> pd.DataFrame:
-    risk = frame["risk_level"].fillna("(Unknown)").replace("", "(Unknown)")
-    severity = frame["alert_severity"].fillna("(Unknown)").replace("", "(Unknown)")
+    risk = frame["risk_level"].map(lambda value: value if pd.notna(value) and str(value).strip() else "(Unknown)")
+    severity = frame["alert_severity"].map(lambda value: value if pd.notna(value) and str(value).strip() else "(Unknown)")
     return pd.crosstab(risk.rename("Risk level"), severity.rename("Severity"))
+
+
+FILTERS = {"alert_severity": "Severity", "alert_status": "Alert status", "queue_code": "Queue",
+           "business_unit_label": "Owning business unit", "analyst_team_label": "Owning analyst team",
+           "region_label": "Owning business-unit region"}
+
+
+def operations_frame(data: dict) -> pd.DataFrame:
+    """Validated many-to-one left lookups retain unassigned/unmapped ownership."""
+    try:
+        frame = alert_frame(data["alerts"])
+        if frame.empty:
+            return frame
+        initial = len(frame)
+        for model, key, name, foreign_key, label in (
+                ("dim_business_unit", "business_unit_id", "business_unit_name", "owning_business_unit_id", "business_unit_label"),
+                ("dim_analyst_team", "analyst_team_id", "analyst_team_name", "owning_analyst_team_id", "analyst_team_label"),
+                ("dim_region", "region_id", "region_name", "region_id", "region_label")):
+            dimension = pd.DataFrame(data[model])
+            columns = [key, name] + (["region_id"] if model == "dim_business_unit" else [])
+            if (not set(columns) <= set(dimension.columns) or dimension[key].isna().any()
+                    or dimension[key].duplicated().any()
+                    or not dimension[key].map(lambda value: isinstance(value, str) and bool(value.strip())).all()):
+                raise ValueError("Invalid lookup grain")
+            for column in columns:
+                if not dimension[column].map(lambda value: pd.isna(value) or isinstance(value, str)).all():
+                    raise ValueError("Invalid lookup value")
+            if not frame[foreign_key].map(lambda value: pd.isna(value) or (isinstance(value, str) and bool(value.strip()))).all():
+                raise ValueError("Invalid owning identifier")
+            dimension = dimension[columns].rename(columns={name: "_lookup_name", key: foreign_key})
+            dimension["_lookup_found"] = True
+            frame = frame.merge(dimension, on=foreign_key, how="left", validate="many_to_one")
+            def lookup_label(row):
+                identifier = row[foreign_key]
+                if pd.isna(identifier):
+                    return "(Unassigned)" if label != "region_label" else "(Unknown region)"
+                if pd.isna(row["_lookup_found"]):
+                    return f"(Unmapped) [{identifier}]"
+                text = row["_lookup_name"]
+                return f"{text if pd.notna(text) and str(text).strip() else '(Unnamed)'} [{identifier}]"
+            frame[label] = frame.apply(lookup_label, axis=1)
+            frame = frame.drop(columns=["_lookup_name", "_lookup_found"])
+        if len(frame) != initial or frame["fraud_alert_id"].duplicated().any():
+            raise ValueError("Lookup changed alert grain")
+        for column in ("alert_severity", "alert_status", "queue_code"):
+            frame[column] = frame[column].fillna("(Unknown)").replace("", "(Unknown)")
+        return frame
+    except (ValueError, KeyError, TypeError):
+        raise OperationsDataError("Operational source or ownership lookup is invalid") from None
+
+
+def filtered_alerts(frame: pd.DataFrame, start: date, end: date, selections: dict[str, list[str]]) -> pd.DataFrame:
+    if start > end or not set(selections) <= set(FILTERS):
+        raise OperationsDataError("Unsupported operational filters")
+    selected = frame.loc[frame["alert_created_date"].between(start, end)]
+    for column, values in selections.items():
+        if values:
+            selected = selected.loc[selected[column].isin(values)]
+    return selected.copy()
 
 
 def render_operations() -> None:
@@ -91,7 +152,10 @@ def render_operations() -> None:
         try:
             with st.spinner("Reading local Gold alert data..."):
                 connection = st.connection("fraudlens_gold", type=HiveGoldConnection)
-                frame = alert_frame(connection.operations_alerts())
+                frame = operations_frame(connection.operations_data())
+            for key in list(st.session_state):
+                if key.startswith("operations_filter_") or key == "operations_date_range":
+                    del st.session_state[key]
             st.session_state["operations_frame"] = frame
             st.session_state["operations_loaded_at"] = datetime.now(timezone.utc).isoformat()
         except (GoldConnectionError, OperationsDataError):
@@ -104,13 +168,32 @@ def render_operations() -> None:
     if frame.empty:
         st.info("No observed alert rows are available. This is not a measured zero-fraud result.")
         return
+    source = frame
+    dates = st.date_input("Alert-created date range", (frame["alert_created_date"].min(), frame["alert_created_date"].max()),
+                          min_value=frame["alert_created_date"].min(), max_value=frame["alert_created_date"].max(),
+                          key="operations_date_range")
+    if len(dates) != 2:
+        st.info("Select a start and end date to apply the reporting window.")
+        return
+    selections = {}
+    with st.expander("Operational filters"):
+        st.caption("Empty selections include all recorded values. Region follows the owning business unit; it is not transaction origin or customer residency.")
+        left, right = st.columns(2)
+        for index, (column, label) in enumerate(FILTERS.items()):
+            with (left if index % 2 == 0 else right):
+                selections[column] = st.multiselect(label, sorted(frame[column].unique()), key="operations_filter_" + column)
+    frame = filtered_alerts(frame, dates[0], dates[1], selections)
+    st.caption(f"Showing {len(frame):,} of {len(source):,} loaded alerts | loaded {st.session_state['operations_loaded_at']} | filters apply to every view below.")
+    if frame.empty:
+        st.info("No alerts match these filters. Clear selections or widen the date range; this is not a portfolio-wide zero-fraud result.")
+        return
     st.metric("Recorded alerts", f"{len(frame):,}", border=True)
     st.caption(f"{frame['alert_created_date'].min()} to {frame['alert_created_date'].max()} | one row per alert; current recorded classifications.")
     st.subheader("Alert volume")
     daily = frame.groupby("alert_created_date").size().rename("Alerts").to_frame()
     daily.index = pd.to_datetime(daily.index)
     daily = daily.reindex(pd.date_range(daily.index.min(), daily.index.max(), name="Date"))
-    st.line_chart(daily, y="Alerts", y_label="Alerts", color="#2563EB", height=230)
+    st.bar_chart(daily, y="Alerts", y_label="Alerts", color="#2563EB", height=230)
     st.caption("Only observed alert dates are measured; gaps are not filled with zero. This is activity, not historical backlog or confirmed fraud incidence.")
     left, right = st.columns(2)
     with left:
@@ -121,6 +204,7 @@ def render_operations() -> None:
         st.bar_chart(counted(frame, "queue_code", "Queue"), x="Queue", y="Alerts", color="#2563EB", horizontal=True)
     render_status(frame)
     render_patterns(frame)
+    render_detail(frame, source)
 
 
 def render_status(frame: pd.DataFrame) -> None:
@@ -163,3 +247,29 @@ def render_patterns(frame: pd.DataFrame) -> None:
     st.markdown("**Risk level and severity: alert counts**")
     st.dataframe(pattern_matrix(frame), width="stretch")
     st.caption("Each alert contributes once to each breakdown. Repeated signals are counted as alert activity, not unique suspicious events; unknown categories remain visible.")
+    with st.expander("Pattern counts and full labels"):
+        tables = []
+        for column, label in (("signal_type_code", "Signal type"), ("risk_level", "Risk level"),
+                              ("alert_type_code", "Alert type"), ("alert_source_code", "Alert source")):
+            table = counted(frame, column, "Category")
+            table.insert(0, "Breakdown", label)
+            tables.append(table)
+        st.dataframe(pd.concat(tables, ignore_index=True), hide_index=True, width="stretch")
+
+
+def render_detail(frame: pd.DataFrame, source: pd.DataFrame) -> None:
+    st.subheader("Alert context")
+    preview = frame.sort_values(["alert_created_date", "fraud_alert_id"], ascending=[False, True]).head(100)
+    columns = ["fraud_alert_id", "alert_created_date", "alert_status", "alert_severity", "queue_code", "business_unit_label",
+               "analyst_team_label", "region_label", "signal_type_code", "risk_level", "fraud_case_id", "case_status"]
+    st.dataframe(preview[columns], hide_index=True, width="stretch")
+    st.caption(f"First {len(preview):,} of {len(frame):,} selected alerts. Charts and totals use all selected alerts. Identifiers are synthetic; no payment/account/customer browsing or case write-back.")
+    identifier = st.selectbox("Inspect synthetic alert", preview["fraud_alert_id"].tolist())
+    detail = preview.loc[preview["fraud_alert_id"] == identifier].iloc[0]
+    st.dataframe(pd.DataFrame({"Field": list(CASE_COLUMNS[1:]),
+                              "Recorded value": [str(detail[name]) if pd.notna(detail[name]) else "Not recorded" for name in CASE_COLUMNS[1:]]}),
+                 hide_index=True, width="stretch")
+    with st.expander("Source coverage and definitions"):
+        st.write("Source: gold.gold_fact_fraud_alerts, one validated row per alert. Ownership lookups use unique business-unit, analyst-team and region keys; unmatched ownership remains visible.")
+        st.write("Case status is recorded context, not a confirmed disposition. Missing closure/SLA data prevents duration or live-overdue claims. Global executive KPIs are not reused as filtered operational rates.")
+        st.caption(f"Source lineage identifiers: {source['lineage_run_id'].nunique(dropna=True)} | latest recorded processing timestamp: {source['pipeline_processed_at_utc'].dropna().max() if source['pipeline_processed_at_utc'].notna().any() else 'Not recorded'}. Processing time does not prove pipeline freshness.")

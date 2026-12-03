@@ -72,6 +72,10 @@ class GoldReader:
             specification = self.models[model]
             columns = ", ".join(f"`{name}`" for name in specification.columns)
             return f"SELECT {columns} FROM `gold`.`{specification.alias}` LIMIT 10001"
+        if operation == "operations_dimension" and model in ("dim_business_unit", "dim_analyst_team", "dim_region"):
+            specification = self.models[model]
+            columns = ", ".join(f"`{name}`" for name in specification.columns)
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` LIMIT 1001"
         executive = {"executive_daily": ("kpi_daily_fraud_operations", 3661),
                      "executive_periods": ("kpi_executive_periods", 122),
                      "executive_snapshot": ("kpi_portfolio_risk_snapshot", 2)}
@@ -169,3 +173,13 @@ class GoldReader:
         if any(len(row) != len(columns) for row in rows):
             raise GoldConnectionError("Unexpected operational result shape")
         return [dict(zip(columns, row)) for row in rows]
+
+    def operations_data(self) -> dict[str, list[dict]]:
+        data = {"alerts": self.operations_alerts()}
+        for model in ("dim_business_unit", "dim_analyst_team", "dim_region"):
+            rows = self._read("operations_dimension", model)
+            columns = self.models[model].columns
+            if len(rows) >= 1001 or any(len(row) != len(columns) for row in rows):
+                raise GoldConnectionError("Operational lookup exceeds its reviewed bound or shape")
+            data[model] = [dict(zip(columns, row)) for row in rows]
+        return data
