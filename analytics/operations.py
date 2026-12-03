@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 import streamlit as st
@@ -18,7 +19,9 @@ def alert_frame(rows: list[dict]) -> pd.DataFrame:
     if not rows:
         return pd.DataFrame()
     frame = pd.DataFrame(rows)
-    required = {"fraud_alert_id", "alert_created_date", "alert_status", "alert_severity", "queue_code"}
+    required = {"fraud_alert_id", "alert_created_date", "alert_status", "alert_severity", "queue_code",
+                "fraud_case_id", "case_status", "case_priority_code", "case_type_code", "case_opened_at",
+                "case_closed_at", "decision_count", "disposition_count", "latest_decided_at", "is_sla_breached"}
     if not required <= set(frame.columns):
         raise OperationsDataError("Missing operational columns")
     if (frame["fraud_alert_id"].isna().any() or frame["fraud_alert_id"].duplicated().any()
@@ -29,10 +32,41 @@ def alert_frame(rows: list[dict]) -> pd.DataFrame:
             lambda value: value if type(value) is date else date.fromisoformat(str(value)))
     except (ValueError, TypeError):
         raise OperationsDataError("Invalid alert-created date") from None
-    for name in ("alert_status", "alert_severity", "queue_code"):
+    for name in ("alert_status", "alert_severity", "queue_code", "case_status", "case_priority_code", "case_type_code", "fraud_case_id"):
         if not frame[name].map(lambda value: pd.isna(value) or isinstance(value, str)).all():
             raise OperationsDataError("Invalid recorded classification")
+    try:
+        for name in ("case_opened_at", "case_closed_at", "latest_decided_at"):
+            frame[name] = pd.to_datetime(frame[name], errors="raise", utc=True)
+        for name in ("decision_count", "disposition_count"):
+            def exact_count(value):
+                number = Decimal(str(value))
+                if not number.is_finite() or number < 0 or number != number.to_integral_value():
+                    raise ValueError("Invalid count")
+                return int(number)
+            frame[name] = frame[name].map(exact_count)
+    except (ValueError, TypeError, InvalidOperation):
+        raise OperationsDataError("Invalid case timestamps or counts") from None
+    if not frame["is_sla_breached"].map(lambda value: pd.isna(value) or isinstance(value, bool)).all():
+        raise OperationsDataError("Invalid nullable SLA flag")
+    no_case = frame["fraud_case_id"].isna()
+    if (frame.loc[no_case, "case_status"].notna().any()
+            or frame.loc[no_case, ["decision_count", "disposition_count"]].any().any()):
+        raise OperationsDataError("Case context without a case identifier")
+    case_frame(frame)  # Reject conflicting repeated case attributes before publishing any totals.
     return frame.sort_values(["alert_created_date", "fraud_alert_id"]).reset_index(drop=True)
+
+
+CASE_COLUMNS = ("fraud_case_id", "case_status", "case_priority_code", "case_type_code", "case_opened_at",
+                "case_closed_at", "decision_count", "disposition_count", "latest_decided_at")
+
+
+def case_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    cases = frame.loc[frame["fraud_case_id"].notna(), list(CASE_COLUMNS)].copy()
+    for _, group in cases.groupby("fraud_case_id"):
+        if any(group[name].nunique(dropna=False) > 1 for name in CASE_COLUMNS[1:]):
+            raise OperationsDataError("Conflicting case context across alert rows")
+    return cases.drop_duplicates("fraud_case_id")
 
 
 def counted(frame: pd.DataFrame, column: str, label: str) -> pd.DataFrame:
@@ -77,3 +111,31 @@ def render_operations() -> None:
     with right:
         st.markdown("**By queue**")
         st.bar_chart(counted(frame, "queue_code", "Queue"), x="Queue", y="Alerts", color="#2563EB", horizontal=True)
+    render_status(frame)
+
+
+def render_status(frame: pd.DataFrame) -> None:
+    st.subheader("Recorded status and resolution context")
+    st.caption("Current recorded states within the selected alert-created-date population; not historical backlog or confirmed outcomes.")
+    st.bar_chart(counted(frame, "alert_status", "Alert status"), x="Alert status", y="Alerts", color="#2563EB", horizontal=True)
+    cases = case_frame(frame)
+    first, second, third = st.columns(3)
+    first.metric("Linked cases (distinct)", f"{len(cases):,}", border=True)
+    second.metric("Alerts without linked case", f"{frame['fraud_case_id'].isna().sum():,}", border=True)
+    third.metric("Cases with closure timestamp", f"{cases['case_closed_at'].notna().sum():,}", border=True)
+    if cases.empty:
+        st.info("No linked case context is available for these alerts. Resolution outcomes cannot be inferred.")
+    else:
+        statuses = counted(cases, "case_status", "Case status").rename(columns={"Alerts": "Cases"})
+        st.bar_chart(statuses, x="Case status", y="Cases", color="#7C3AED", horizontal=True)
+        st.caption("Case counts use distinct case identifiers. A CLOSED label alone does not provide a closure time or measured resolution duration.")
+        coverage = pd.DataFrame({"Recorded case context": ["Opened timestamp", "Closed timestamp", "At least one decision", "At least one disposition"],
+                                 "Cases": [cases['case_opened_at'].notna().sum(), cases['case_closed_at'].notna().sum(),
+                                           (cases['decision_count'] > 0).sum(), (cases['disposition_count'] > 0).sum()]})
+        st.dataframe(coverage, hide_index=True, width="stretch")
+        st.caption("Decision/disposition presence describes record coverage, not confirmed fraud, successful recovery or an investigation completion rate.")
+    sla = frame["is_sla_breached"]
+    st.markdown("**Case-opening SLA flag coverage**")
+    st.dataframe(pd.DataFrame({"Gold flag": ["True", "False", "Unknown"],
+                              "Alerts": [(sla == True).sum(), (sla == False).sum(), sla.isna().sum()]}), hide_index=True, width="stretch")
+    st.caption("Gold's flag compares case opening with its due time. Unknown flags are not compliant; this is not a live overdue-alert or resolution SLA.")

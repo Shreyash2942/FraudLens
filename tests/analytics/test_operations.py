@@ -11,7 +11,9 @@ from analytics.operations import OperationsDataError, alert_frame, counted
 
 def alert(identifier="A1", **change):
     return {"fraud_alert_id": identifier, "alert_created_date": "2026-02-01", "alert_status": "TRIAGED",
-            "alert_severity": "HIGH", "queue_code": "REVIEW", **change}
+            "alert_severity": "HIGH", "queue_code": "REVIEW", "fraud_case_id": None, "case_status": None,
+            "case_priority_code": None, "case_type_code": None, "case_opened_at": None, "case_closed_at": None,
+            "decision_count": 0, "disposition_count": 0, "latest_decided_at": None, "is_sla_breached": None, **change}
 
 
 @pytest.mark.parametrize("rows", [[alert(), alert()], [alert(None)], [alert(alert_created_date="bad")],
@@ -41,3 +43,21 @@ def test_live_load_is_explicit_and_failed_refresh_clears_prior_cards():
         reader.operations_alerts.side_effect = GoldConnectionError("PRIVATE_CANARY")
         app.button[0].click().run()
         assert app.error and not app.metric and "PRIVATE_CANARY" not in app.error[0].value
+
+
+def test_cases_are_deduplicated_and_conflicts_block_dashboard():
+    from analytics.operations import case_frame
+    row = alert(fraud_case_id="C1", case_status="CLOSED", decision_count=2, disposition_count=1)
+    frame = alert_frame([row, {**row, "fraud_alert_id": "A2"}])
+    assert len(case_frame(frame)) == 1
+    assert case_frame(frame)["decision_count"].sum() == 2
+    with pytest.raises(OperationsDataError):
+        alert_frame([row, {**row, "fraud_alert_id": "A2", "case_status": "OPEN"}])
+
+
+@pytest.mark.parametrize("change", [{"decision_count": 1.5}, {"disposition_count": -1},
+                                   {"case_closed_at": "bad"}, {"is_sla_breached": "False"},
+                                   {"case_status": "CLOSED"}])
+def test_invalid_case_context_and_nullable_flags_are_rejected(change):
+    with pytest.raises(OperationsDataError):
+        alert_frame([alert(**change)])
