@@ -69,3 +69,7 @@ The four #94 task commits cover connection (`6e7f08c`), curated models (`6d848ce
 ## Executive dashboard follow-up (#95)
 
 The historical #94 evidence above remains unchanged. Issue #95 subsequently materialized both canonical KPI tables and the new ALL/month period model, then added the [executive dashboard](executive-dashboard.md). Choose **Gold connection** in the workspace navigation to use this inspector. Current availability is checked live; the earlier missing-KPI finding is not a claim about the later build. Selected derived KPI tables were written by #95, while #94 performed only reads.
+
+## Transaction/channel follow-up (#97)
+
+The [transaction dashboard](transactions-dashboard.md) adds fixed bounded reads for transaction/payment facts and channel/device/branch/region lookups. The device dimension is an optional inspector dependency and required by that page; the original ten required connection models are unchanged. No raw account/customer/card/session/IP fields or arbitrary SQL are exposed. Current Gold availability and the page-specific evidence remain separate from historical #94 connection findings.

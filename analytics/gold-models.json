@@ -72,7 +72,9 @@
         "is_high_risk_payment_event",
         "risk_signal_count",
         "fraud_alert_count",
-        "open_alert_count"
+        "open_alert_count",
+        "lineage_run_id",
+        "pipeline_processed_at_utc"
       ]
     },
     "fact_daily_fraud_metrics": {

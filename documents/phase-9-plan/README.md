@@ -13,7 +13,7 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 | P0 alongside build | #98 | Resolve known KPI contract/test/description and grain/currency gaps, then reconcile every published visual against dbt. |
 | P1 | #95 | [Executive overview](../../analytics/executive-dashboard.md): live activity cards, daily trends, governed ALL/month ratios and separate whole-build context. |
 | P1 | #96 | [Fraud operations](../../analytics/operations-dashboard.md): live alert volume, recorded status/case coverage, source patterns, validated ownership/date filters and bounded detail. |
-| P1 | #97 | Transaction & Channel Analysis at transaction grain. |
+| P1 | #97 | [Transaction/channel analysis](../../analytics/transactions-dashboard.md): transaction volume, device/channel context, branch-origin activity and distinct linked-payment insights. |
 | P1 | #99 | Usability, filtering, drill-through and measured demo performance. |
 | P1 | #100 | Analytics connection/usage/refresh/provenance documentation and portfolio handoff. |
 
@@ -24,3 +24,5 @@ Live #94 metadata found the two canonical KPI tables absent. They must be materi
 Issue #95 materialized and narrowly qualified the canonical KPIs plus a new executive period model. The activity-proxy definition and conflicting rate bound/schema prose are aligned for this page; no confirmed-fraud or monetary headline is published. Source-count and period-ratio SQL tests, build-aware bundle checks and desktop/mobile browser evidence qualify this slice. Full upstream build freshness and remaining dashboards/currencies/joins still belong to #98.
 
 Issue #96 reads existing Gold facts and unique ownership dimensions without warehouse writes. The selected operations slice preserves alert counts before/after joins and reports unknown SLA/closure-time coverage explicitly: recorded CLOSED cases do not acquire invented resolution durations. Parent #92 and #97-#100 remain open; broader source freshness and cross-dashboard reconciliation are not completed by this page.
+
+Issue #97 retains transaction grain across channel/device/branch/region lookups and counts payment measures once per linked instruction. Device profiles are recorded context, branch origin has no customer-residency fallback, and missing payment context stays explicit. No monetary headline, new fraud definition or full source-freshness claim is added. Parent #92 and #98-#100 remain open.

@@ -6,14 +6,21 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from analytics.gold import GoldConnectionError
+from analytics.gold import GoldConnectionError, GoldReader
 from analytics.transactions import TransactionDataError, transaction_frame, counts, filtered
 
 
 def transaction(identifier="T1", **change):
     return {"payment_transaction_id": identifier, "payment_instruction_id": "P1", "transaction_date": "2026-02-01",
             "transaction_status": "SETTLED", "payment_rail_code": "CARD", "is_reversal": False,
-            "is_cross_border": False, "channel_event_id": "CH1", "device_id": "D1", **change}
+            "is_cross_border": False, "channel_event_id": "CH1", "device_id": "D1",
+            "lineage_run_id": "source-build", "pipeline_processed_at_utc": "2026-02-02 12:00:00", **change}
+
+
+def payment(identifier="P1", **change):
+    return {"payment_instruction_id": identifier, "payment_event_date": "2026-01-31", "instruction_status": "ACCEPTED",
+            "payment_rail_code": "CARD", "is_high_risk_payment_event": True, "risk_signal_count": 3,
+            "fraud_alert_count": 2, "open_alert_count": 1, **change}
 
 
 def bundle(rows=None):
@@ -21,7 +28,7 @@ def bundle(rows=None):
             "dim_channel": [{"channel_event_id": "CH1", "channel_code": "MOBILE", "branch_id": None}],
             "dim_device": [{"device_id": "D1", "device_status": "ACTIVE", "operating_system_code": "ANDROID", "device_risk_band": "LOW"}],
             "dim_branch": [{"branch_id": "B1", "branch_name": "Central", "region_id": "R1"}],
-            "dim_region": [{"region_id": "R1", "region_name": "North"}]}
+            "dim_region": [{"region_id": "R1", "region_name": "North"}], "fact_payment_events": [payment()]}
 
 
 @pytest.mark.parametrize("rows", [[transaction(), transaction()], [transaction(None)], [transaction(transaction_date=None)],
@@ -83,3 +90,74 @@ def test_branch_origin_counts_include_nonbranch_and_unmapped_context():
     data["dim_branch"] *= 2
     with pytest.raises(TransactionDataError):
         transaction_frame(data)
+
+
+def test_payment_measures_are_not_multiplied_by_transaction_count_or_date_clock():
+    from analytics.transactions import payment_frame, linked_payments
+    data = bundle([transaction(), transaction("T2"), transaction("T3", payment_instruction_id="missing")])
+    data["fact_payment_events"].append(payment("P2", fraud_alert_count=7))
+    frame = transaction_frame(data)
+    selected = linked_payments(frame, payment_frame(data["fact_payment_events"]))
+    assert len(frame) == 3 and len(selected) == 1
+    assert selected.fraud_alert_count.sum() == 2
+    assert selected.payment_event_date.iloc[0] == date(2026, 1, 31)
+    assert (~frame.payment_instruction_id.isin(selected.payment_instruction_id)).sum() == 1
+
+
+@pytest.mark.parametrize("change", [{"risk_signal_count": -1}, {"fraud_alert_count": None}, {"fraud_alert_count": 1.5},
+                                   {"payment_event_date": "bad"}, {"is_high_risk_payment_event": "True"}])
+def test_invalid_payment_context_blocks_load(change):
+    data = bundle()
+    data["fact_payment_events"] = [payment(**change)]
+    with pytest.raises(TransactionDataError):
+        transaction_frame(data)
+
+
+def test_duplicate_payment_keys_block_instead_of_inflating_totals():
+    data = bundle()
+    data["fact_payment_events"] *= 2
+    with pytest.raises(TransactionDataError):
+        transaction_frame(data)
+
+
+def test_transaction_source_bounds_and_row_shape_fail_explicitly():
+    reader = GoldReader()
+    reader._read = Mock(return_value=[()] * 10001)
+    with pytest.raises(GoldConnectionError):
+        reader.transactions_data()
+    reader._read.return_value = [("partial",)]
+    with pytest.raises(GoldConnectionError):
+        reader.transactions_data()
+    with pytest.raises(ValueError):
+        reader._statement("transaction_read", "fact_fraud_alerts", 1)
+
+
+def test_qualification_checks_source_grains_and_hides_provider_details():
+    from analytics.validate_transactions import validate
+    reader = Mock()
+    reader.transactions_data.return_value = bundle()
+    reader.profile.side_effect = lambda model: {"rows": 2 if model == "fact_transactions" else 1,
+                                              "distinct_keys": 2 if model == "fact_transactions" else 1, "null_keys": 0}
+    assert validate(reader)["valid"]
+    reader.profile.side_effect = None
+    reader.profile.return_value = {"rows": 3, "distinct_keys": 2, "null_keys": 0}
+    assert not validate(reader)["valid"]
+    reader.transactions_data.side_effect = GoldConnectionError("PRIVATE_CANARY")
+    report = validate(reader)
+    assert not report["valid"] and "PRIVATE_CANARY" not in str(report)
+
+
+def test_filtered_empty_and_empty_source_have_distinct_messages():
+    reader = Mock()
+    reader.transactions_data.return_value = bundle()
+    st.cache_resource.clear()
+    with patch("analytics.streamlit_connection.GoldReader", return_value=reader):
+        app = AppTest.from_file(str(Path(__file__).resolve().parents[2] / "analytics/app.py"), default_timeout=15).run()
+        app.radio[0].set_value("Transaction and channel analysis").run()
+        app.button[0].click().run()
+        app.multiselect(key="transaction_filter_transaction_status").set_value(["REVERSED"]).run()
+        app.multiselect(key="transaction_filter_reversal_label").set_value(["False"]).run()
+        assert not app.exception and not app.metric and "No transactions match" in app.info[0].value
+        reader.transactions_data.return_value = bundle([])
+        app.button[0].click().run()
+        assert not app.metric and "No observed transactions" in app.info[0].value

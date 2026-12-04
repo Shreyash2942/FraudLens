@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 import streamlit as st
@@ -73,9 +74,14 @@ def transaction_frame(data: dict) -> pd.DataFrame:
                              ("payment_instruction_id", "transaction_date", "transaction_status", "payment_rail_code", "is_reversal", "is_cross_border"))
         if frame.empty:
             return frame
+        payment_frame(data["fact_payment_events"])
+        if not frame.payment_instruction_id.map(lambda value: pd.isna(value) or isinstance(value, str) and bool(value.strip())).all():
+            raise TransactionDataError("Invalid payment instruction reference")
         dates(frame, "transaction_date")
         classifications(frame, ("transaction_status", "payment_rail_code"))
         flags(frame, ("is_reversal", "is_cross_border"))
+        for flag, label in (("is_reversal", "reversal_label"), ("is_cross_border", "cross_border_label")):
+            frame[label] = frame[flag].map(lambda value: "Unknown" if pd.isna(value) else str(value))
         frame = lookup(frame, data["dim_channel"], "channel_event_id", "channel_event_id", ("channel_code", "branch_id"), "channel_matched")
         frame = lookup(frame, data["dim_device"], "device_id", "device_id", ("device_status", "operating_system_code", "device_risk_band"), "device_matched")
         classifications(frame, ("channel_code", "device_status", "operating_system_code", "device_risk_band"))
@@ -93,13 +99,40 @@ def transaction_frame(data: dict) -> pd.DataFrame:
         raise TransactionDataError("Transaction source is invalid") from None
 
 
+def payment_frame(rows: list[dict]) -> pd.DataFrame:
+    frame = unique_frame(rows, "payment_instruction_id", ("payment_event_date", "instruction_status", "payment_rail_code",
+                         "is_high_risk_payment_event", "risk_signal_count", "fraud_alert_count", "open_alert_count"))
+    if frame.empty:
+        return frame
+    dates(frame, "payment_event_date")
+    classifications(frame, ("instruction_status", "payment_rail_code"))
+    flags(frame, ("is_high_risk_payment_event",))
+    try:
+        for column in ("risk_signal_count", "fraud_alert_count", "open_alert_count"):
+            def exact_count(value):
+                number = Decimal(str(value))
+                if not number.is_finite() or number < 0 or number != number.to_integral_value():
+                    raise ValueError("Invalid count")
+                return int(number)
+            frame[column] = frame[column].map(exact_count)
+    except (ValueError, TypeError, InvalidOperation):
+        raise TransactionDataError("Invalid payment-level count") from None
+    return frame
+
+
+def linked_payments(frame: pd.DataFrame, payments: pd.DataFrame) -> pd.DataFrame:
+    """Select unique payment rows; never sum payment measures on transaction rows."""
+    return payments.loc[payments.payment_instruction_id.isin(frame.payment_instruction_id.dropna().unique())].copy()
+
+
 def counts(frame: pd.DataFrame, column: str, measure="Transactions") -> pd.DataFrame:
     return frame[column].map(category).value_counts().rename_axis(column).reset_index(name=measure)
 
 
 FILTERS = {"transaction_status": "Transaction status", "payment_rail_code": "Payment rail", "channel_code": "Channel",
            "operating_system_code": "Device operating system", "device_status": "Recorded device status", "device_risk_band": "Recorded device risk band",
-           "branch_label": "Recorded channel branch", "origin_region": "Branch-origin region"}
+           "branch_label": "Recorded channel branch", "origin_region": "Branch-origin region",
+           "reversal_label": "Reversal flag", "cross_border_label": "Cross-border flag"}
 
 
 def filtered(frame: pd.DataFrame, start: date, end: date, selections: dict) -> pd.DataFrame:
@@ -145,8 +178,11 @@ def render_transactions() -> None:
         return
     selections = {}
     with st.expander("Transaction filters"):
-        for column, label in FILTERS.items():
-            selections[column] = st.multiselect(label, sorted(source[column].unique()), key="transaction_filter_" + column)
+        st.caption("All controls select transactions. Payment panels use distinct instructions linked to that same transaction population.")
+        left, right = st.columns(2)
+        for index, (column, label) in enumerate(FILTERS.items()):
+            with (left if index % 2 == 0 else right):
+                selections[column] = st.multiselect(label, sorted(source[column].unique()), key="transaction_filter_" + column)
     frame = filtered(source, window[0], window[1], selections)
     st.caption(f"Showing {len(frame):,} of {len(source):,} transactions | loaded {st.session_state['transaction_loaded_at']} | inclusive transaction dates.")
     if frame.empty:
@@ -170,6 +206,9 @@ def render_transactions() -> None:
     st.caption("Missing calendar observations remain gaps. No all-currency amount or monetary performance headline is published.")
     render_channels(frame)
     render_branches(frame)
+    payments = payment_frame(st.session_state["transaction_data"]["fact_payment_events"])
+    render_payments(frame, payments)
+    render_context(frame, source)
 
 
 def render_channels(frame: pd.DataFrame) -> None:
@@ -198,3 +237,38 @@ def render_branches(frame: pd.DataFrame) -> None:
     st.bar_chart(counts(frame, "branch_label"), x="branch_label", y="Transactions", horizontal=True, color="#2563EB")
     st.dataframe(branch_activity(frame), hide_index=True, width="stretch")
     st.caption("Transactions with no recorded branch or unmatched lookup remain in totals. Origin comes only from the recorded channel branch; there is no customer-residency fallback.")
+
+
+def render_payments(frame: pd.DataFrame, payments: pd.DataFrame) -> None:
+    st.subheader("Linked payment-event insights")
+    selected = linked_payments(frame, payments)
+    missing = ~frame.payment_instruction_id.isin(payments.payment_instruction_id)
+    st.caption(f"Unique instructions linked to selected transactions, not all payments in a transaction-date window. {len(payments):,} source payment rows loaded; payment event dates have their own clock.")
+    columns = st.columns(4)
+    columns[0].metric("Linked payment instructions", f"{len(selected):,}", border=True)
+    columns[1].metric("High-risk payment flag true", f"{(selected.is_high_risk_payment_event == True).sum():,}", border=True)
+    columns[2].metric("Recorded payment alert count", f"{selected.fraud_alert_count.sum():,}", border=True)
+    columns[3].metric("Missing payment context", f"{missing.sum():,}", border=True,
+                      help="Selected transactions with a missing or unmatched payment-instruction reference.")
+    if selected.empty:
+        st.info("No payment-event rows match these transaction instruction references. Missing context is not measured zero risk.")
+        return
+    st.bar_chart(counts(selected, "instruction_status", "Payments"), x="instruction_status", y="Payments", horizontal=True, color="#2563EB")
+    daily = selected.groupby("payment_event_date").size().rename("Payments").to_frame()
+    daily.index = pd.to_datetime(daily.index)
+    daily = daily.reindex(pd.date_range(daily.index.min(), daily.index.max(), name="Payment event date"))
+    st.bar_chart(daily, y="Payments", color="#7C3AED", height=200)
+    st.caption(f"{int(selected.is_high_risk_payment_event.isna().sum()):,} linked instructions have an unknown high-risk flag. Alert counts are existing per-instruction Gold rollups, counted once per instruction; not confirmed fraud or a transaction-level rate.")
+
+
+def render_context(frame: pd.DataFrame, source: pd.DataFrame) -> None:
+    st.subheader("Synthetic transaction context")
+    preview = frame.sort_values(["transaction_date", "payment_transaction_id"], ascending=[False, True]).head(100)
+    columns = ["payment_transaction_id", "payment_instruction_id", "transaction_date", "transaction_status", "payment_rail_code",
+               "channel_code", "operating_system_code", "device_risk_band", "branch_label", "origin_region", "is_reversal", "is_cross_border"]
+    st.dataframe(preview[columns], hide_index=True, width="stretch")
+    st.caption(f"First {len(preview):,} of {len(frame):,} selected transactions; totals use all selected rows. Synthetic identifiers only; no account, card, session, IP or customer details.")
+    with st.expander("Source coverage and definitions"):
+        st.write("Transactions: gold.gold_fact_transactions; channel/device/branch/region lookups use unique source keys. Payment context: gold.gold_fact_payment_events, one row per instruction. Every lookup preserves transaction counts.")
+        st.write("Date filters use transaction dates. Linked payment charts show those instructions at payment-event dates and may extend beyond the transaction window. No global executive KPI, new fraud threshold, currency conversion or monetary headline is computed here.")
+        st.caption(f"Recorded transaction lineage IDs: {source.lineage_run_id.nunique(dropna=True)} | latest processing timestamp: {source.pipeline_processed_at_utc.dropna().max() if source.pipeline_processed_at_utc.notna().any() else 'Not recorded'}. Build metadata does not establish source freshness.")
