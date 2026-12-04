@@ -1,0 +1,138 @@
+"""Transaction-grain count analysis; source flags remain governed Gold definitions."""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+import pandas as pd
+import streamlit as st
+
+from analytics.gold import GoldConnectionError
+from analytics.streamlit_connection import HiveGoldConnection
+
+
+class TransactionDataError(ValueError):
+    """Invalid or incomplete data must not become a zero-activity claim."""
+
+
+def category(value):
+    return value if pd.notna(value) and str(value).strip() else "(Unknown)"
+
+
+def unique_frame(rows: list[dict], key: str, required: tuple[str, ...]) -> pd.DataFrame:
+    frame = pd.DataFrame(rows)
+    if not rows:
+        return pd.DataFrame(columns=[key, *required])
+    if (not {key, *required} <= set(frame.columns) or frame[key].isna().any()
+            or frame[key].duplicated().any()
+            or not frame[key].map(lambda value: isinstance(value, str) and bool(value.strip())).all()):
+        raise TransactionDataError("Invalid source grain or columns")
+    return frame
+
+
+def dates(frame: pd.DataFrame, column: str) -> None:
+    try:
+        frame[column] = frame[column].map(lambda value: value if type(value) is date else date.fromisoformat(str(value)))
+    except (ValueError, TypeError):
+        raise TransactionDataError("Invalid activity date") from None
+
+
+def classifications(frame: pd.DataFrame, columns: tuple[str, ...]) -> None:
+    for column in columns:
+        if not frame[column].map(lambda value: pd.isna(value) or isinstance(value, str)).all():
+            raise TransactionDataError("Invalid recorded classification")
+        frame[column] = frame[column].map(category)
+
+
+def flags(frame: pd.DataFrame, columns: tuple[str, ...]) -> None:
+    for column in columns:
+        if not frame[column].map(lambda value: pd.isna(value) or isinstance(value, bool)).all():
+            raise TransactionDataError("Invalid nullable source flag")
+
+
+def transaction_frame(data: dict) -> pd.DataFrame:
+    try:
+        frame = unique_frame(data["fact_transactions"], "payment_transaction_id",
+                             ("payment_instruction_id", "transaction_date", "transaction_status", "payment_rail_code", "is_reversal", "is_cross_border"))
+        if frame.empty:
+            return frame
+        dates(frame, "transaction_date")
+        classifications(frame, ("transaction_status", "payment_rail_code"))
+        flags(frame, ("is_reversal", "is_cross_border"))
+        return frame.sort_values(["transaction_date", "payment_transaction_id"]).reset_index(drop=True)
+    except (KeyError, TypeError, ValueError):
+        raise TransactionDataError("Transaction source is invalid") from None
+
+
+def counts(frame: pd.DataFrame, column: str, measure="Transactions") -> pd.DataFrame:
+    return frame[column].map(category).value_counts().rename_axis(column).reset_index(name=measure)
+
+
+FILTERS = {"transaction_status": "Transaction status", "payment_rail_code": "Payment rail"}
+
+
+def filtered(frame: pd.DataFrame, start: date, end: date, selections: dict) -> pd.DataFrame:
+    if start > end or not set(selections) <= set(FILTERS):
+        raise TransactionDataError("Unsupported transaction filter")
+    result = frame.loc[frame.transaction_date.between(start, end)]
+    for column, values in selections.items():
+        if values:
+            result = result.loc[result[column].isin(values)]
+    return result.copy()
+
+
+def render_transactions() -> None:
+    st.title("Transaction and channel analysis")
+    st.caption("FraudLens | synthetic portfolio | transaction-date activity")
+    st.write("Explore transaction behavior using recorded Gold classifications and counts.")
+    if st.button("Load transaction dashboard", type="primary"):
+        try:
+            with st.spinner("Reading local Gold transaction data..."):
+                data = st.connection("fraudlens_gold", type=HiveGoldConnection).transactions_data()
+                frame = transaction_frame(data)
+            for key in list(st.session_state):
+                if key.startswith("transaction_filter_") or key == "transaction_dates":
+                    del st.session_state[key]
+            st.session_state["transaction_frame"] = frame
+            st.session_state["transaction_data"] = data
+            st.session_state["transaction_loaded_at"] = datetime.now(timezone.utc).isoformat()
+        except (GoldConnectionError, TransactionDataError):
+            st.session_state.pop("transaction_frame", None)
+            st.session_state.pop("transaction_data", None)
+            st.error("Transaction Gold data is unavailable or invalid. Check source coverage and refresh.")
+    source = st.session_state.get("transaction_frame")
+    if source is None:
+        st.info("Load the Gold data to begin. Missing data will not be replaced with demo values.")
+        return
+    if source.empty:
+        st.info("No observed transactions are available. This is not a measured zero-fraud result.")
+        return
+    window = st.date_input("Transaction date range", (source.transaction_date.min(), source.transaction_date.max()),
+                           min_value=source.transaction_date.min(), max_value=source.transaction_date.max(), key="transaction_dates")
+    if len(window) != 2:
+        st.info("Choose both dates to apply the reporting window.")
+        return
+    selections = {}
+    with st.expander("Transaction filters"):
+        for column, label in FILTERS.items():
+            selections[column] = st.multiselect(label, sorted(source[column].unique()), key="transaction_filter_" + column)
+    frame = filtered(source, window[0], window[1], selections)
+    st.caption(f"Showing {len(frame):,} of {len(source):,} transactions | loaded {st.session_state['transaction_loaded_at']} | inclusive transaction dates.")
+    if frame.empty:
+        st.info("No transactions match these filters. Clear selections or widen the dates; no portfolio-wide zero is implied.")
+        return
+    left, middle, right = st.columns(3)
+    left.metric("Transactions", f"{len(frame):,}", border=True)
+    middle.metric("Reversal flag true", f"{(frame.is_reversal == True).sum():,}", border=True)
+    right.metric("Cross-border flag true", f"{(frame.is_cross_border == True).sum():,}", border=True)
+    st.caption("Source flags are counts, not fraud classifications or derived rates. Unknown flags are reported below.")
+    st.subheader("Transaction volume")
+    daily = frame.groupby("transaction_date").size().rename("Transactions").to_frame()
+    daily.index = pd.to_datetime(daily.index)
+    daily = daily.reindex(pd.date_range(daily.index.min(), daily.index.max(), name="Date"))
+    st.bar_chart(daily, y="Transactions", color="#2563EB", height=220)
+    for column, title in (("transaction_status", "Recorded transaction status"), ("payment_rail_code", "Payment rail")):
+        st.markdown(f"**{title}**")
+        st.bar_chart(counts(frame, column), x=column, y="Transactions", horizontal=True, color="#2563EB")
+    st.dataframe(pd.DataFrame({"Gold flag": ["Reversal", "Cross-border"],
+                              "Unknown transactions": [int(frame.is_reversal.isna().sum()), int(frame.is_cross_border.isna().sum())]}), hide_index=True)
+    st.caption("Missing calendar observations remain gaps. No all-currency amount or monetary performance headline is published.")

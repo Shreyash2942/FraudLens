@@ -16,7 +16,11 @@
         "payment_rail_code",
         "is_cross_border",
         "is_reversal",
-        "channel_event_id"
+        "channel_event_id",
+        "payment_instruction_id",
+        "device_id",
+        "lineage_run_id",
+        "pipeline_processed_at_utc"
       ]
     },
     "fact_fraud_alerts": {

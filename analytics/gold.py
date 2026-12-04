@@ -11,6 +11,9 @@ from typing import Callable
 from analytics.models import load_models
 
 
+TRANSACTION_LIMITS = {"fact_transactions": 10000}
+
+
 class GoldConnectionError(RuntimeError):
     """Sanitized data-access failure safe to show in the local client."""
 
@@ -68,6 +71,10 @@ class GoldReader:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
+        if operation == "transaction_read" and model in TRANSACTION_LIMITS and model in self.models:
+            specification = self.models[model]
+            columns = ", ".join(f"`{name}`" for name in specification.columns)
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` LIMIT {TRANSACTION_LIMITS[model] + 1}"
         if operation == "operations_alerts" and model == "fact_fraud_alerts":
             specification = self.models[model]
             columns = ", ".join(f"`{name}`" for name in specification.columns)
@@ -181,5 +188,15 @@ class GoldReader:
             columns = self.models[model].columns
             if len(rows) >= 1001 or any(len(row) != len(columns) for row in rows):
                 raise GoldConnectionError("Operational lookup exceeds its reviewed bound or shape")
+            data[model] = [dict(zip(columns, row)) for row in rows]
+        return data
+
+    def transactions_data(self) -> dict[str, list[dict]]:
+        data = {}
+        for model, bound in TRANSACTION_LIMITS.items():
+            rows = self._read("transaction_read", model)
+            columns = self.models[model].columns
+            if len(rows) > bound or any(len(row) != len(columns) for row in rows):
+                raise GoldConnectionError("Transaction data exceeds its reviewed bound or shape")
             data[model] = [dict(zip(columns, row)) for row in rows]
         return data
