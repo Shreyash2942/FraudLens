@@ -49,6 +49,24 @@ def flags(frame: pd.DataFrame, columns: tuple[str, ...]) -> None:
             raise TransactionDataError("Invalid nullable source flag")
 
 
+def lookup(frame: pd.DataFrame, rows: list[dict], key: str, foreign: str, columns: tuple[str, ...], marker: str) -> pd.DataFrame:
+    dimension = unique_frame(rows, key, columns)
+    for column in (foreign,):
+        if not frame[column].map(lambda value: pd.isna(value) or isinstance(value, str) and bool(value.strip())).all():
+            raise TransactionDataError("Invalid lookup reference")
+    for column in columns:
+        if not dimension[column].map(lambda value: pd.isna(value) or isinstance(value, str)).all():
+            raise TransactionDataError("Invalid lookup attribute")
+    dimension = dimension[[key, *columns]].rename(columns={key: foreign})
+    dimension[marker] = True
+    before = len(frame)
+    result = frame.merge(dimension, on=foreign, how="left", validate="many_to_one")
+    if len(result) != before or result.payment_transaction_id.duplicated().any():
+        raise TransactionDataError("Lookup changed transaction grain")
+    result[marker] = result[marker].eq(True)
+    return result
+
+
 def transaction_frame(data: dict) -> pd.DataFrame:
     try:
         frame = unique_frame(data["fact_transactions"], "payment_transaction_id",
@@ -58,6 +76,9 @@ def transaction_frame(data: dict) -> pd.DataFrame:
         dates(frame, "transaction_date")
         classifications(frame, ("transaction_status", "payment_rail_code"))
         flags(frame, ("is_reversal", "is_cross_border"))
+        frame = lookup(frame, data["dim_channel"], "channel_event_id", "channel_event_id", ("channel_code", "branch_id"), "channel_matched")
+        frame = lookup(frame, data["dim_device"], "device_id", "device_id", ("device_status", "operating_system_code", "device_risk_band"), "device_matched")
+        classifications(frame, ("channel_code", "device_status", "operating_system_code", "device_risk_band"))
         return frame.sort_values(["transaction_date", "payment_transaction_id"]).reset_index(drop=True)
     except (KeyError, TypeError, ValueError):
         raise TransactionDataError("Transaction source is invalid") from None
@@ -67,7 +88,8 @@ def counts(frame: pd.DataFrame, column: str, measure="Transactions") -> pd.DataF
     return frame[column].map(category).value_counts().rename_axis(column).reset_index(name=measure)
 
 
-FILTERS = {"transaction_status": "Transaction status", "payment_rail_code": "Payment rail"}
+FILTERS = {"transaction_status": "Transaction status", "payment_rail_code": "Payment rail", "channel_code": "Channel",
+           "operating_system_code": "Device operating system", "device_status": "Recorded device status", "device_risk_band": "Recorded device risk band"}
 
 
 def filtered(frame: pd.DataFrame, start: date, end: date, selections: dict) -> pd.DataFrame:
@@ -136,3 +158,17 @@ def render_transactions() -> None:
     st.dataframe(pd.DataFrame({"Gold flag": ["Reversal", "Cross-border"],
                               "Unknown transactions": [int(frame.is_reversal.isna().sum()), int(frame.is_cross_border.isna().sum())]}), hide_index=True)
     st.caption("Missing calendar observations remain gaps. No all-currency amount or monetary performance headline is published.")
+    render_channels(frame)
+
+
+def render_channels(frame: pd.DataFrame) -> None:
+    st.subheader("Channel and device analysis")
+    st.caption("Transaction counts joined by channel-event and device identifiers; device attributes are recorded profile context, not proven event-time state.")
+    left, right = st.columns(2)
+    left.metric("Distinct recorded device IDs", f"{frame.device_id.nunique(dropna=True):,}", border=True)
+    right.metric("Transactions without matched device profile", f"{(~frame.device_matched).sum():,}", border=True)
+    for column, title in (("channel_code", "Channel: transaction counts"), ("operating_system_code", "Operating system: transaction counts"),
+                           ("device_status", "Recorded device status"), ("device_risk_band", "Recorded device risk band")):
+        st.markdown(f"**{title}**")
+        st.bar_chart(counts(frame, column), x=column, y="Transactions", horizontal=True, color="#7C3AED")
+    st.caption(f"{int((~frame.channel_matched).sum()):,} transactions lack a matched channel event. Unknown categories remain included; counts are transactions, not device inventory, confirmed fraud or model accuracy.")

@@ -13,11 +13,13 @@ from analytics.transactions import TransactionDataError, transaction_frame, coun
 def transaction(identifier="T1", **change):
     return {"payment_transaction_id": identifier, "payment_instruction_id": "P1", "transaction_date": "2026-02-01",
             "transaction_status": "SETTLED", "payment_rail_code": "CARD", "is_reversal": False,
-            "is_cross_border": False, **change}
+            "is_cross_border": False, "channel_event_id": "CH1", "device_id": "D1", **change}
 
 
 def bundle(rows=None):
-    return {"fact_transactions": rows if rows is not None else [transaction(), transaction("T2", transaction_status="REVERSED", is_reversal=True)]}
+    return {"fact_transactions": rows if rows is not None else [transaction(), transaction("T2", transaction_status="REVERSED", is_reversal=True)],
+            "dim_channel": [{"channel_event_id": "CH1", "channel_code": "MOBILE", "branch_id": None}],
+            "dim_device": [{"device_id": "D1", "device_status": "ACTIVE", "operating_system_code": "ANDROID", "device_risk_band": "LOW"}]}
 
 
 @pytest.mark.parametrize("rows", [[transaction(), transaction()], [transaction(None)], [transaction(transaction_date=None)],
@@ -50,3 +52,16 @@ def test_ui_load_filter_and_failed_refresh_never_keep_stale_metrics():
         reader.transactions_data.side_effect = GoldConnectionError("PRIVATE_CANARY")
         app.button[0].click().run()
         assert not app.metric and app.error and "PRIVATE_CANARY" not in app.error[0].value
+
+
+def test_lookup_uses_event_key_not_channel_code_and_keeps_unknown_devices():
+    data = bundle([transaction(), transaction("T2", channel_event_id="CH2", device_id=None),
+                   transaction("T3", channel_event_id="missing", device_id="missing")])
+    data["dim_channel"].append({"channel_event_id": "CH2", "channel_code": "MOBILE", "branch_id": None})
+    frame = transaction_frame(data)
+    assert len(frame) == 3 and counts(frame, "channel_code")["Transactions"].sum() == 3
+    assert frame.channel_matched.sum() == 2 and frame.device_matched.sum() == 1
+    assert frame.loc[frame.payment_transaction_id == "T2", "operating_system_code"].iloc[0] == "(Unknown)"
+    data["dim_channel"].append(dict(data["dim_channel"][0]))
+    with pytest.raises(TransactionDataError):
+        transaction_frame(data)

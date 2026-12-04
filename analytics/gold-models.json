@@ -215,6 +215,18 @@
         "pipeline_run_id",
         "pipeline_processed_at_utc"
       ]
+    },
+    "dim_device": {
+      "alias": "gold_dim_device",
+      "kind": "dimension",
+      "required": false,
+      "key": "device_id",
+      "columns": [
+        "device_id",
+        "device_status",
+        "operating_system_code",
+        "device_risk_band"
+      ]
     }
   }
 }

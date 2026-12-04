@@ -101,7 +101,7 @@ def test_registry_rejects_injected_identifiers_or_duplicate_aliases(tmp_path):
 def test_missing_kpi_relations_are_not_replaced_by_fabricated_metrics():
     models = load_models()
     assert sum(m.required for m in models.values()) == 10
-    assert {m.name for m in models.values() if not m.required} == {"kpi_daily_fraud_operations", "kpi_portfolio_risk_snapshot", "kpi_executive_periods"}
+    assert {m.name for m in models.values() if not m.required} == {"kpi_daily_fraud_operations", "kpi_portfolio_risk_snapshot", "kpi_executive_periods", "dim_device"}
 
 
 def test_failed_session_handshake_closes_transport():

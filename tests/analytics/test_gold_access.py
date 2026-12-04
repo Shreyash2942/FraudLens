@@ -23,7 +23,7 @@ def reader_fixture():
 def test_validation_requires_real_columns_and_reports_optional_kpi_absence():
     report = validate(reader_fixture())
     assert report["valid"] and report["required_models_readable"] == 10
-    assert len(report["missing_optional_models"]) == 3
+    assert len(report["missing_optional_models"]) == 4
     assert not report["warehouse_writes"] and not report["dashboard_or_kpi_parity_certified"]
 
 
