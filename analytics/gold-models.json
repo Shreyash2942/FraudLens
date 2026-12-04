@@ -56,7 +56,8 @@
         "ingestion_batch_id",
         "lineage_run_id",
         "pipeline_processed_at_utc",
-        "latest_decided_at"
+        "latest_decided_at",
+        "payment_instruction_id"
       ]
     },
     "fact_payment_events": {

@@ -72,6 +72,10 @@ class GoldReader:
             return "SELECT 1"
         if operation == "inventory" and model is None:
             return "SHOW TABLES IN `gold`"
+        if operation == "alignment_daily" and model == "fact_daily_fraud_metrics":
+            specification = self.models[model]
+            columns = ", ".join(f"`{name}`" for name in specification.columns)
+            return f"SELECT {columns} FROM `gold`.`{specification.alias}` LIMIT 3661"
         if operation == "transaction_read" and model in TRANSACTION_LIMITS and model in self.models:
             specification = self.models[model]
             columns = ", ".join(f"`{name}`" for name in specification.columns)
@@ -201,3 +205,10 @@ class GoldReader:
                 raise GoldConnectionError("Transaction data exceeds its reviewed bound or shape")
             data[model] = [dict(zip(columns, row)) for row in rows]
         return data
+
+    def alignment_daily(self) -> list[dict]:
+        rows = self._read("alignment_daily", "fact_daily_fraud_metrics")
+        columns = self.models["fact_daily_fraud_metrics"].columns
+        if len(rows) >= 3661 or any(len(row) != len(columns) for row in rows):
+            raise GoldConnectionError("Daily alignment source exceeds its reviewed bound or shape")
+        return [dict(zip(columns, row)) for row in rows]

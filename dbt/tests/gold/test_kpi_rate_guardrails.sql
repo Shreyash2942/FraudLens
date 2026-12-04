@@ -2,7 +2,7 @@
 
 with daily_violations as (
     select
-        metric_date as row_key,
+        cast(metric_date as string) as row_key,
         'kpi_daily_fraud_operations' as model_name,
         'rate_out_of_bounds' as issue
     from {{ ref('kpi_daily_fraud_operations') }}
@@ -33,7 +33,8 @@ snapshot_violations as (
        or cross_border_transaction_rate_pct > 100
        or portfolio_recovery_rate_pct < 0
        or portfolio_recovery_rate_pct > 100
+), violations as (
+    select * from daily_violations
+    union all select * from snapshot_violations
 )
-select * from daily_violations
-union all
-select * from snapshot_violations
+select * from violations
