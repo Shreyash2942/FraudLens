@@ -11,7 +11,8 @@ from typing import Callable
 from analytics.models import load_models
 
 
-TRANSACTION_LIMITS = {"fact_transactions": 10000, "dim_channel": 10000, "dim_device": 10000}
+TRANSACTION_LIMITS = {"fact_transactions": 10000, "dim_channel": 10000, "dim_device": 10000,
+                      "dim_branch": 1000, "dim_region": 1000}
 
 
 class GoldConnectionError(RuntimeError):

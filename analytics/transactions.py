@@ -79,6 +79,15 @@ def transaction_frame(data: dict) -> pd.DataFrame:
         frame = lookup(frame, data["dim_channel"], "channel_event_id", "channel_event_id", ("channel_code", "branch_id"), "channel_matched")
         frame = lookup(frame, data["dim_device"], "device_id", "device_id", ("device_status", "operating_system_code", "device_risk_band"), "device_matched")
         classifications(frame, ("channel_code", "device_status", "operating_system_code", "device_risk_band"))
+        frame = lookup(frame, data["dim_branch"], "branch_id", "branch_id", ("branch_name", "region_id"), "branch_matched")
+        frame = lookup(frame, data["dim_region"], "region_id", "region_id", ("region_name",), "region_matched")
+        def branch_label(row):
+            if pd.isna(row.branch_id):
+                return "(No recorded branch)"
+            return f"{category(row.branch_name) if row.branch_matched else '(Unmapped branch)'} [{row.branch_id}]"
+        frame["branch_label"] = frame.apply(branch_label, axis=1)
+        frame["origin_region"] = frame.apply(lambda row: "(Unknown origin region)" if pd.isna(row.region_id)
+                                              else f"{category(row.region_name) if row.region_matched else '(Unmapped region)'} [{row.region_id}]", axis=1)
         return frame.sort_values(["transaction_date", "payment_transaction_id"]).reset_index(drop=True)
     except (KeyError, TypeError, ValueError):
         raise TransactionDataError("Transaction source is invalid") from None
@@ -89,7 +98,8 @@ def counts(frame: pd.DataFrame, column: str, measure="Transactions") -> pd.DataF
 
 
 FILTERS = {"transaction_status": "Transaction status", "payment_rail_code": "Payment rail", "channel_code": "Channel",
-           "operating_system_code": "Device operating system", "device_status": "Recorded device status", "device_risk_band": "Recorded device risk band"}
+           "operating_system_code": "Device operating system", "device_status": "Recorded device status", "device_risk_band": "Recorded device risk band",
+           "branch_label": "Recorded channel branch", "origin_region": "Branch-origin region"}
 
 
 def filtered(frame: pd.DataFrame, start: date, end: date, selections: dict) -> pd.DataFrame:
@@ -159,6 +169,7 @@ def render_transactions() -> None:
                               "Unknown transactions": [int(frame.is_reversal.isna().sum()), int(frame.is_cross_border.isna().sum())]}), hide_index=True)
     st.caption("Missing calendar observations remain gaps. No all-currency amount or monetary performance headline is published.")
     render_channels(frame)
+    render_branches(frame)
 
 
 def render_channels(frame: pd.DataFrame) -> None:
@@ -172,3 +183,18 @@ def render_channels(frame: pd.DataFrame) -> None:
         st.markdown(f"**{title}**")
         st.bar_chart(counts(frame, column), x=column, y="Transactions", horizontal=True, color="#7C3AED")
     st.caption(f"{int((~frame.channel_matched).sum()):,} transactions lack a matched channel event. Unknown categories remain included; counts are transactions, not device inventory, confirmed fraud or model accuracy.")
+
+
+def branch_activity(frame: pd.DataFrame) -> pd.DataFrame:
+    return frame.groupby(["branch_label", "origin_region"], dropna=False).agg(
+        Transactions=("payment_transaction_id", "count"),
+        Reversal_flags_true=("is_reversal", lambda values: (values == True).sum()),
+        Cross_border_flags_true=("is_cross_border", lambda values: (values == True).sum())).reset_index()
+
+
+def render_branches(frame: pd.DataFrame) -> None:
+    st.subheader("Recorded branch activity")
+    st.caption("Channel event -> branch -> region. These are activity counts, not profitability, fraud performance or customer geography.")
+    st.bar_chart(counts(frame, "branch_label"), x="branch_label", y="Transactions", horizontal=True, color="#2563EB")
+    st.dataframe(branch_activity(frame), hide_index=True, width="stretch")
+    st.caption("Transactions with no recorded branch or unmatched lookup remain in totals. Origin comes only from the recorded channel branch; there is no customer-residency fallback.")
