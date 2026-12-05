@@ -11,6 +11,7 @@ import subprocess
 
 from analytics.executive import ExecutiveDataError, executive_records
 from analytics.gold import GoldConnectionError, GoldReader
+from analytics.metric_policy import validate as validate_policy
 from analytics.operations import OperationsDataError, operations_frame, case_frame
 from analytics.transactions import TransactionDataError, transaction_frame, payment_frame
 
@@ -82,6 +83,10 @@ def reconcile_counts(executive: dict, transactions: dict, operations: dict, dail
 def validate(reader: GoldReader) -> dict:
     report = {"schema_version": 1, "issue": 98, "checked_at_utc": datetime.now(timezone.utc).isoformat(),
               "scope": "published synthetic local Gold dashboards", "valid": False, "warehouse_writes": False}
+    report["publication_policy"] = validate_policy()
+    if not report["publication_policy"]["valid"]:
+        report["error"] = "metric_publication_policy_failed"
+        return report
     try:
         transactions = reader.transactions_data()
         operations = reader.operations_data()
@@ -101,7 +106,8 @@ def main() -> int:
     identity = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, check=False)
     paths = ["analytics/reconcile.py", "analytics/gold.py", "analytics/gold-models.json", "analytics/executive.py",
              "analytics/operations.py", "analytics/transactions.py", "dbt/tests/validation/test_dashboard_kpi_alignment.sql",
-             "dbt/tests/gold/test_executive_period_reconciliation.sql", "dbt/macros/kpi_metrics.sql"]
+             "dbt/tests/gold/test_executive_period_reconciliation.sql", "dbt/macros/kpi_metrics.sql",
+             "analytics/metric-contract.json", "analytics/metric_policy.py"]
     report["source_identity"] = {"checkout_commit": identity.stdout.decode().strip() if identity.returncode == 0 else None,
                                  "working_tree_note": "Fingerprints identify tested files; checkout SHA alone is not the final tree.",
                                  "source_file_sha256": {p: hashlib.sha256((ROOT / p).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in paths}}
