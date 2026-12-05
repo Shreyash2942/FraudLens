@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "issue": 95,
+  "checked_at_utc": "2026-12-02T01:22:11.236051+00:00",
+  "scope": "Executive dashboard over synthetic local Docker Hive Gold; no full upstream rebuild",
+  "valid": true,
+  "source_identity": {
+    "checkout_commit": "173ee76a74541dec607446c6836ee54a8b6965fa",
+    "tracked_changes_present": true,
+    "identity_note": "Task 4 working tree; LF-normalized fingerprints identify tested sources. Checkout SHA alone is not the tested final tree.",
+    "source_file_sha256": {
+      ".streamlit/config.toml": "3de07a0331df8ad3148bbcd7fa8d63c9077da38113042b1370c0839dd37ddefb",
+      "analytics/app.py": "4a0e466935eb60102655ceaa45e61fd7e8f30508986b1d12621d0859587865fb",
+      "analytics/connection_page.py": "cdb2a32b8e69712bcd736a439f59f440b0cba37867169d73d1e28bca8b81b643",
+      "analytics/executive.py": "35433721cc6c3f5fce19e5f3b092a78dbe816aa67e5cedc601d9ad7c9e58de0b",
+      "analytics/gold-models.json": "ce38772bf45615abbf08a336bcc68eb848039c023964c7e86f83e66eef92f996",
+      "analytics/gold.py": "3de4359c15f97bd48204ba3a32fab3d6bd97db8fe3219a1679940c352bd11546",
+      "analytics/streamlit_connection.py": "e8f7ad004bd084eab1a8374f470ffdc2968f27fa58f4c9eeff8a540e194e35af",
+      "dbt/macros/kpi_metrics.sql": "9c9b8c29b8473b095a2799b0e29c64b30edde3558192303caaa61180087139f3",
+      "dbt/models/gold/kpi/gold_kpi_models.yml": "bc560af28d8ad5c8ffba4a713a9181d897ec41a3350f5a7448d67e16712424af",
+      "dbt/models/gold/kpi/kpi_daily_fraud_operations.sql": "bc686f108c06c0f7507ba544b43d6d76f6400203a647ec1d03f419edb24fd78c",
+      "dbt/models/gold/kpi/kpi_executive_periods.sql": "caf0bffc5c23941e57d4668cdf7a88fe8e360fe1b00c3d030569012b71fffeb5",
+      "dbt/models/gold/kpi/kpi_portfolio_risk_snapshot.sql": "0a596baef666ef180712c8943606cde7d913ae08b2db762012aa70e309646389",
+      "dbt/tests/gold/test_executive_period_reconciliation.sql": "d7f2f8afca7664ffd8e4cccc70a497cfeac6fe6684a32e0da146045aaab15c9b",
+      "dbt/tests/gold/test_kpi_rate_guardrails.sql": "2010d22d44f9042492b9858f35505830245f2695143f695a44d978f019d4ae65",
+      "dbt/tests/validation/test_kpi_controlled_scenarios.sql": "3758f12eea23c972d6c6ea33571120776d02216f8114855d333e5455aa4a690a",
+      "tests/analytics/test_executive.py": "08e2bba024c7e0cbc3613ebc2bad826e23cab26c3953ed3dcb282ab1723523bc",
+      "tests/analytics/test_gold_access.py": "2826094d630dce92e93e2a50a9b05e63c8fd63b3c13388d347249d4552fdeb96",
+      "tests/analytics/test_gold_connection.py": "0bf54560003fe02edf37e1f5f325f51d768c5817a7dad5067b5d95601b2b429c"
+    }
+  },
+  "cost_boundary": {
+    "paid_resources_created": false,
+    "containers_created": false,
+    "existing_container": "fraudlens",
+    "source_facts_rebuilt": false,
+    "gold_kpi_tables_materialized": [
+      "gold_kpi_daily_fraud_operations",
+      "gold_kpi_portfolio_risk_snapshot",
+      "gold_kpi_executive_periods"
+    ]
+  },
+  "observed_coverage": {
+    "daily_rows": 91,
+    "from": "2026-02-01",
+    "through": "2026-05-02",
+    "period_rows": 5,
+    "snapshot_rows": 1,
+    "total_transactions": 1400,
+    "total_alerts": 70,
+    "all_observed_activity_rate_pct": 5.0,
+    "definition": "Independent alert-created-date count / transaction-date count times100; activity proxy, not confirmed fraud incidence or matched cohort."
+  },
+  "local_dbt": {
+    "models_built": 3,
+    "period_reconciliation": {
+      "status": "pass",
+      "failure_rows": 0,
+      "execution_seconds": 86.36
+    },
+    "independent_source_reconciliation": {
+      "status": "pass",
+      "failure_rows": 0,
+      "execution_seconds": 303.9
+    },
+    "offline_metadata_validators": [
+      "naming_rules",
+      "governance_metadata",
+      "contracts",
+      "contract_alignment",
+      "failure_policy"
+    ],
+    "checks_not_run": "Entire upstream pipeline rebuild and all existing warehouse tests were not run."
+  },
+  "browser": {
+    "source": "real local Streamlit -> Docker Hive; no fixture injection",
+    "desktop": {
+      "viewport": [
+        1440,
+        1100
+      ],
+      "metrics": [
+        "5.00%",
+        "1,400",
+        "70",
+        "70",
+        "115",
+        "51"
+      ],
+      "horizontal_overflow": false
+    },
+    "period_filter": {
+      "selected": "2026-02",
+      "metrics": [
+        "4.15%",
+        "434",
+        "18",
+        "18",
+        "115",
+        "51"
+      ],
+      "snapshot_unchanged": true
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "metric_cards": 6,
+      "horizontal_overflow": false
+    },
+    "visible_errors": 0
+  },
+  "visual_review": {
+    "screenshots_reviewed": [
+      "issue95-executive-desktop.png",
+      "issue95-executive-mobile.png",
+      "issue95-executive-desktop-context.png"
+    ],
+    "operator_artifacts": ".ci-artifacts/ (ignored, local only)",
+    "screenshots_sha256": {
+      "issue95-executive-desktop-context.png": "da0a0189567db5d0a9fd124895ef80cc00eb66021ca3874f8dd10c7615a5ea3e",
+      "issue95-executive-desktop.png": "03f2d487c1b5a75364627a40cbbee49fb9ea19c9671de46fc75fbf4cf3d548ca",
+      "issue95-executive-mobile.png": "52c4eba00ab677773b145c8af555baeeaa0b2930bb9c227714d3b89b8c7c0c32"
+    },
+    "layout": "Desktop four headline cards; mobile stacked cards, separate daily charts and whole-build snapshot section."
+  },
+  "offline_regression": {
+    "analytics_tests_passed": 49,
+    "full_tests_passed": 170,
+    "linux_only_skips_on_windows": 2,
+    "subtests_passed": 1471,
+    "workspace": "sanitized tracked-source snapshot; no private local env configuration"
+  },
+  "resolved_diagnostics": [
+    "Owned runtime logs/targets avoid legacy bind-file permission failure.",
+    "KPI audit records its own build invocation/timestamps with available ingestion metadata, not fabricated upstream provenance.",
+    "Snapshot unioned rollups preserve Cartesian-product protection.",
+    "Nested test final UNION wrapped in CTE for Hive compilation.",
+    "Unnecessary SQL global sorts removed; validated bounded results are ordered in client."
+  ],
+  "remaining_gates": [
+    "Confirmed fraud classification and monetary currency reconciliation (#98).",
+    "Full upstream source/build freshness; remaining dashboard joins/filters and cross-page reconciliation (#98).",
+    "Whole-phase usability/performance (#99), other dashboards (#96/#97), final documentation (#100)."
+  ],
+  "privacy": "Aggregate synthetic counts/timings and code fingerprints only; no credentials or detailed banking rows."
+}

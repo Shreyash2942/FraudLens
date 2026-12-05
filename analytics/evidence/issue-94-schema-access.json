@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "scope": "live_local_hive_read_only",
+  "checked_at_utc": "2026-12-01T01:00:27.265959+00:00",
+  "database": "gold",
+  "connection_ok": true,
+  "models": {
+    "fact_transactions": {
+      "alias": "gold_fact_transactions",
+      "kind": "fact",
+      "required": true,
+      "key": "payment_transaction_id",
+      "selected_column_types": {
+        "payment_transaction_id": "string",
+        "transaction_date": "date",
+        "transaction_status": "string",
+        "transaction_currency_code": "string",
+        "booking_amount": "decimal(18,2)",
+        "payment_rail_code": "string",
+        "is_cross_border": "boolean",
+        "is_reversal": "boolean",
+        "channel_event_id": "string"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 1400,
+        "distinct_keys": 1400,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 24.568
+    },
+    "fact_fraud_alerts": {
+      "alias": "gold_fact_fraud_alerts",
+      "kind": "fact",
+      "required": true,
+      "key": "fraud_alert_id",
+      "selected_column_types": {
+        "fraud_alert_id": "string",
+        "alert_created_date": "date",
+        "alert_status": "string",
+        "alert_severity": "string",
+        "queue_code": "string",
+        "owning_business_unit_id": "string",
+        "owning_analyst_team_id": "string",
+        "is_sla_breached": "boolean"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 70,
+        "distinct_keys": 70,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.651
+    },
+    "fact_payment_events": {
+      "alias": "gold_fact_payment_events",
+      "kind": "fact",
+      "required": true,
+      "key": "payment_instruction_id",
+      "selected_column_types": {
+        "payment_instruction_id": "string",
+        "payment_event_date": "date",
+        "instruction_status": "string",
+        "payment_rail_code": "string",
+        "is_high_risk_payment_event": "boolean",
+        "risk_signal_count": "bigint",
+        "fraud_alert_count": "bigint",
+        "open_alert_count": "bigint"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 1400,
+        "distinct_keys": 1400,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 22.507
+    },
+    "fact_daily_fraud_metrics": {
+      "alias": "gold_fact_daily_fraud_metrics",
+      "kind": "fact",
+      "required": true,
+      "key": "metric_date",
+      "selected_column_types": {
+        "metric_date": "date",
+        "total_transactions": "bigint",
+        "total_fraud_alerts": "bigint",
+        "high_severity_alert_count": "bigint",
+        "alerts_with_cases_count": "bigint",
+        "reversed_transaction_count": "bigint",
+        "cross_border_transaction_count": "bigint"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 91,
+        "distinct_keys": 91,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 22.547
+    },
+    "dim_date": {
+      "alias": "gold_dim_date",
+      "kind": "dimension",
+      "required": true,
+      "key": "calendar_date",
+      "selected_column_types": {
+        "calendar_date": "date",
+        "calendar_year": "int",
+        "calendar_month": "int"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 91,
+        "distinct_keys": 91,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.478
+    },
+    "dim_channel": {
+      "alias": "gold_dim_channel",
+      "kind": "dimension",
+      "required": true,
+      "key": "channel_event_id",
+      "selected_column_types": {
+        "channel_event_id": "string",
+        "channel_code": "string",
+        "branch_id": "string"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 1400,
+        "distinct_keys": 1400,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.507
+    },
+    "dim_business_unit": {
+      "alias": "gold_dim_business_unit",
+      "kind": "dimension",
+      "required": true,
+      "key": "business_unit_id",
+      "selected_column_types": {
+        "business_unit_id": "string",
+        "business_unit_name": "string",
+        "region_id": "string"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 6,
+        "distinct_keys": 6,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.512
+    },
+    "dim_analyst_team": {
+      "alias": "gold_dim_analyst_team",
+      "kind": "dimension",
+      "required": true,
+      "key": "analyst_team_id",
+      "selected_column_types": {
+        "analyst_team_id": "string",
+        "analyst_team_name": "string",
+        "business_unit_id": "string",
+        "region_id": "string"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 8,
+        "distinct_keys": 8,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.524
+    },
+    "dim_branch": {
+      "alias": "gold_dim_branch",
+      "kind": "dimension",
+      "required": true,
+      "key": "branch_id",
+      "selected_column_types": {
+        "branch_id": "string",
+        "branch_name": "string",
+        "region_id": "string",
+        "country_code": "string"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 16,
+        "distinct_keys": 16,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.524
+    },
+    "dim_region": {
+      "alias": "gold_dim_region",
+      "kind": "dimension",
+      "required": true,
+      "key": "region_id",
+      "selected_column_types": {
+        "region_id": "string",
+        "region_code": "string",
+        "region_name": "string"
+      },
+      "missing_columns": [],
+      "sample_rows_read": 2,
+      "state": "readable",
+      "grain_check": {
+        "rows": 4,
+        "distinct_keys": 4,
+        "null_keys": 0
+      },
+      "elapsed_seconds": 20.43
+    },
+    "kpi_daily_fraud_operations": {
+      "alias": "gold_kpi_daily_fraud_operations",
+      "kind": "kpi",
+      "required": false,
+      "key": "metric_date",
+      "state": "not_built_optional"
+    },
+    "kpi_portfolio_risk_snapshot": {
+      "alias": "gold_kpi_portfolio_risk_snapshot",
+      "kind": "kpi",
+      "required": false,
+      "key": "snapshot_at_utc",
+      "state": "not_built_optional"
+    }
+  },
+  "valid": true,
+  "security_boundary": "fixed_application_reads; Hive NONE is not authenticated warehouse RBAC",
+  "warehouse_writes": false,
+  "dashboard_or_kpi_parity_certified": false,
+  "required_models_readable": 10,
+  "missing_optional_models": [
+    "kpi_daily_fraud_operations",
+    "kpi_portfolio_risk_snapshot"
+  ],
+  "checkout_commit": "6d848ce1022d152d9206d471f415fdf601449d5a",
+  "tracked_changes_present": true,
+  "source_file_sha256": {
+    "analytics/gold.py": "6362f05e0ac466e87b80686af4bfc1bd29eba7332d674e3d9cb080fc7d366999",
+    "analytics/models.py": "1ae7cc0d2eb8b1348b5d66c553b7d6ba11cb511da68fdc6917d68f14cc624747",
+    "analytics/gold-models.json": "b4e0dbdf155131b6d329a0a0111a0fe1b1afc78df47d5d736992506cee62a48b",
+    "analytics/app.py": "1369ef0d7e10c4b2e21f5f8e0ad5e321603f46e912394f4423a77eba5a7567a0",
+    "analytics/streamlit_connection.py": "fa0a891d578116d0428245ec1652a558bb9ebe9d25c1d206f07ae502b5bd3ce6",
+    "analytics/validate_connection.py": "acacc991a86c88e92eced44c95598d86f27ba1ea36b502d11945b140d13575f9",
+    "requirements-analytics.txt": "16b5133a69a482e052d7b4a09b583356dbe6dd67e127c1a500819f0999669e9a",
+    ".streamlit/config.toml": "e3615bab2448326e7a760feddf8652e96d4e08a5f38abccdbf786a4d815088bf"
+  }
+}

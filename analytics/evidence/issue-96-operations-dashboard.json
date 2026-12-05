@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "issue": 96,
+  "checked_at_utc": "2026-12-03T00:56:50.458550+00:00",
+  "scope": "live synthetic local Hive Gold operations slice",
+  "valid": true,
+  "warehouse_writes": false,
+  "paid_resources_created": false,
+  "containers_created": false,
+  "source_identity": {
+    "checkout_commit": "ecc69c0e865e93030d1ec493a9b0033b3e646e3e",
+    "working_tree_note": "LF-normalized fingerprints identify tested files; checkout SHA alone is not a final-tree claim.",
+    "source_file_sha256": {
+      "analytics/app.py": "1c6e6efb1fb71b33f467b8a811f3156f5a749c254d3207cd89734c39ce662c9f",
+      "analytics/gold.py": "959eb44d7afc37e5fd116e29cc4e206dc304e99302462f497b4db8e460d82e4f",
+      "analytics/gold-models.json": "83909f847e107885d8501c95659c0bf31b40501d719ca4df38c110b29376823f",
+      "analytics/models.py": "1ae7cc0d2eb8b1348b5d66c553b7d6ba11cb511da68fdc6917d68f14cc624747",
+      "analytics/operations.py": "db21a6bfa26c942c0d3e4e6fbaff9e14327acd79754f0ba662c2279ad6b9958d",
+      "analytics/streamlit_connection.py": "c4418fd07f3607639c95d93f97141026a47b31900e5aba94ddd7e2458ec39302",
+      "analytics/validate_operations.py": "faa5b262e64460abdbf64713007f5d63a7395577132a9481a7a3489308fe3ab8",
+      "dbt/models/gold/facts/fact_fraud_alerts.sql": "4976967e4028c531d08e5585877b9086f2b626ca38ab24b0965ea0c778e785f2",
+      "requirements-analytics.txt": "16b5133a69a482e052d7b4a09b583356dbe6dd67e127c1a500819f0999669e9a",
+      ".streamlit/config.toml": "3de07a0331df8ad3148bbcd7fa8d63c9077da38113042b1370c0839dd37ddefb"
+    }
+  },
+  "source_grain": {
+    "rows": 70,
+    "distinct_keys": 70,
+    "null_keys": 0
+  },
+  "observations": {
+    "alerts": 70,
+    "from": "2026-02-01",
+    "through": "2026-05-02",
+    "linked_alerts": 34,
+    "distinct_cases": 34,
+    "alerts_without_case": 36,
+    "case_status_counts": {
+      "CLOSED": 34
+    },
+    "cases_with_closure_timestamp": 0,
+    "known_case_opening_sla_flags": 0,
+    "cases_with_dispositions": 28
+  },
+  "ownership": {
+    "lookup_rows": {
+      "dim_business_unit": 6,
+      "dim_analyst_team": 8,
+      "dim_region": 4
+    },
+    "alert_count_before_and_after": [
+      70,
+      70
+    ],
+    "unknown_or_unmapped_region_alerts": 0
+  },
+  "breakdowns": {
+    "alert_status": {
+      "OPEN": 36,
+      "TRIAGED": 19,
+      "ESCALATED": 15
+    },
+    "alert_severity": {
+      "CRITICAL": 70
+    },
+    "queue_code": {
+      "MANUAL_REVIEW": 20,
+      "CUSTOMER_CARE": 20,
+      "HIGH_RISK": 16,
+      "FRAUD_OPS": 14
+    },
+    "signal_type_code": {
+      "REPEAT_OFFENDER": 23,
+      "ACCOUNT_TAKEOVER": 20,
+      "MULE_TRANSFER": 16,
+      "CARD_NOT_PRESENT": 10,
+      "BURST_VELOCITY": 1
+    },
+    "risk_level": {
+      "SEVERE": 70
+    },
+    "alert_type_code": {
+      "BEHAVIORAL": 23,
+      "ACCOUNT_TAKEOVER": 20,
+      "MULE_NETWORK": 16,
+      "CARD_ABUSE": 10,
+      "VELOCITY": 1
+    },
+    "alert_source_code": {
+      "RULES_ENGINE": 39,
+      "ML_MODEL": 23,
+      "NETWORK_FEED": 4,
+      "ANALYST_REFERRAL": 4
+    }
+  },
+  "filter_scenarios": {
+    "all": {
+      "alerts": 70,
+      "distinct_cases": 34,
+      "all_breakdown_totals_match": true
+    },
+    "one_day": {
+      "alerts": 1,
+      "distinct_cases": 1,
+      "all_breakdown_totals_match": true
+    },
+    "status_queue": {
+      "alerts": 6,
+      "distinct_cases": 6,
+      "all_breakdown_totals_match": true
+    },
+    "ownership_region": {
+      "alerts": 19,
+      "distinct_cases": 10,
+      "all_breakdown_totals_match": true
+    }
+  },
+  "limitations": [
+    "Recorded CLOSED status supplies no missing closure timestamp or measured duration.",
+    "Null case-opening SLA flags are unknown, not compliant or a live overdue metric.",
+    "No confirmed fraud outcomes, monetary ratios, current-source upstream rebuild or production RBAC is certified.",
+    "Source freshness, other dashboard reconciliation and performance remain #98/#99."
+  ],
+  "elapsed_seconds": 20.995,
+  "browser": {
+    "desktop": {
+      "viewport": [
+        1440,
+        1100
+      ],
+      "metrics": [
+        "70",
+        "34",
+        "36",
+        "0"
+      ],
+      "horizontal_overflow": false
+    },
+    "status_filter": {
+      "status": "OPEN",
+      "expected_source_alerts": 36,
+      "actual_cards": [
+        "36",
+        "0",
+        "36",
+        "0"
+      ]
+    },
+    "empty_combination": {
+      "existing_values_with_no_matching_alerts": true,
+      "explicit_empty_message": true,
+      "no_stale_cards": true
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "horizontal_overflow": false
+    },
+    "visible_exceptions": 0,
+    "actual_local_hive_used": true
+  },
+  "offline_regression": {
+    "analytics_passed": 68,
+    "full_tests_passed": 189,
+    "linux_only_windows_skips": 2,
+    "subtests_passed": 1471,
+    "python_files_lint_clean": 161,
+    "workspace": "sanitized tracked-source snapshot; private local env excluded"
+  },
+  "visual_review": {
+    "viewports": [
+      "1440x1100",
+      "390x844"
+    ],
+    "screenshots_local_only": ".ci-artifacts/issue96-operations-*.png",
+    "reviewed_views": [
+      "volume",
+      "recorded status and case coverage",
+      "source patterns",
+      "mobile filters"
+    ],
+    "screenshot_sha256": {
+      "issue96-operations-desktop.png": "cc47abc1ea93412d8bc8c71cf50a94e72e8b2e341d285413bb3c0804ee2e66c4",
+      "issue96-operations-mobile.png": "0cc4c5c15b81e703692e9298d9ac60e126e3fb0b2842bf7e6c8651be7945a629",
+      "issue96-operations-patterns.png": "1544560be8f490872c10fb8200d5994ac209bbf6eee63377b2ff87ece14b9d48",
+      "issue96-operations-status.png": "58cc04b67dc3920ccce3e9bd8968de02c1308e97911f0a2793f0926371fc26c0"
+    }
+  },
+  "delivery": {
+    "branch": "92-phase-9-analytics-dashboard",
+    "pr": 130,
+    "pr_draft": true,
+    "task_commits": [
+      "644a8f9",
+      "1ed3e45",
+      "ecc69c0",
+      "containing fourth task commit"
+    ],
+    "runtime_deployed": false,
+    "source_fact_or_dimension_rebuild": false
+  }
+}

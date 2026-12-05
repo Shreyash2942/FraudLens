@@ -1,4 +1,5 @@
 .env
+/.streamlit/secrets.toml
 synthetic_generator/runtime_config.yaml
 
 # Python caches

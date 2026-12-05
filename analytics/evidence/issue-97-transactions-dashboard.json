@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "issue": 97,
+  "checked_at_utc": "2026-12-04T00:52:52.279245+00:00",
+  "valid": true,
+  "scope": "live synthetic local Hive transaction/channel/branch and linked-payment slice",
+  "warehouse_writes": false,
+  "paid_resources_created": false,
+  "containers_created": false,
+  "source_identity": {
+    "checkout_commit": "386c678a7d1bc3859b8546dbbb40803b00d9dcb5",
+    "working_tree_note": "LF-normalized fingerprints identify tested files; checkout SHA alone is not the final tested tree.",
+    "source_file_sha256": {
+      "analytics/app.py": "bba06f1289849dd5c4e4cdf1cb86a9ddebcdd1e2c65a6af0f1e77618901cb157",
+      "analytics/gold.py": "6c920dc49211e42c4a43eef4794d2e2bbb634617edec46a5f7eda82b2e2d3dac",
+      "analytics/gold-models.json": "ea7f49fbed6b3a22b1913ff8fc4e7b6a1372358fa1e338929973dbb1dcbeea3f",
+      "analytics/models.py": "1ae7cc0d2eb8b1348b5d66c553b7d6ba11cb511da68fdc6917d68f14cc624747",
+      "analytics/transactions.py": "4ffbcc3058357621fbda9ae64e15afba015342d63cdf06e8dd2090341f14645b",
+      "analytics/streamlit_connection.py": "6a43e6b826263358b98bbd75eb7f6e9d7db3b3f26e614e88158be7d9b99bd1a9",
+      "analytics/validate_transactions.py": "1147758108e8a18b1b89367c136936032400ab434a1a83d9bdd818888961766b",
+      "requirements-analytics.txt": "16b5133a69a482e052d7b4a09b583356dbe6dd67e127c1a500819f0999669e9a",
+      ".streamlit/config.toml": "3de07a0331df8ad3148bbcd7fa8d63c9077da38113042b1370c0839dd37ddefb",
+      "dbt/models/gold/facts/fact_transactions.sql": "ee9cd6a9b3d2ec2e26e02eda2b6d5032715852e3877f7ab80084ba74d5931582",
+      "dbt/models/gold/facts/fact_payment_events.sql": "4cb20e41dc941d17842f5c3653c4781cde1124667e05754bd908d46ce11cc0fc",
+      "dbt/models/gold/dimensions/dim_device.sql": "b27d314278cd82f13d61866b5b1ed6cf61ab5f9931d5e13a13f1f27e53ea8ab2"
+    }
+  },
+  "source_grains": {
+    "fact_transactions": {
+      "rows": 1400,
+      "distinct_keys": 1400,
+      "null_keys": 0
+    },
+    "fact_payment_events": {
+      "rows": 1400,
+      "distinct_keys": 1400,
+      "null_keys": 0
+    }
+  },
+  "observations": {
+    "transactions": 1400,
+    "from": "2026-02-01",
+    "through": "2026-05-02",
+    "payment_rows_loaded": 1400,
+    "linked_payments": 1400,
+    "transactions_missing_payment_context": 0,
+    "reversal_flags_true": 44,
+    "cross_border_flags_true": 1157,
+    "distinct_recorded_device_ids": 216,
+    "unmatched_device_transactions": 0,
+    "transactions_without_recorded_branch": 1184,
+    "payment_high_risk_flags_true": 115,
+    "payment_alert_count": 70
+  },
+  "lookups": {
+    "dim_channel": 1400,
+    "dim_device": 220,
+    "dim_branch": 16,
+    "dim_region": 4
+  },
+  "join_transaction_counts": [
+    1400,
+    1400
+  ],
+  "raw_breakdowns": {
+    "transaction_status": {
+      "BOOKED": 1116,
+      "DECLINED": 160,
+      "PENDING_SETTLEMENT": 80,
+      "REVERSED": 29,
+      "RETURNED": 15
+    },
+    "payment_rail_code": {
+      "CARD": 815,
+      "ACH": 238,
+      "INTERNAL_TRANSFER": 165,
+      "RTP": 74,
+      "SEPA": 68,
+      "WIRE": 40
+    }
+  },
+  "filter_scenarios": {
+    "all": {
+      "transactions": 1400,
+      "distinct_linked_payments": 1400,
+      "payment_alert_count": 70,
+      "branch_totals_preserved": true
+    },
+    "one_transaction_day": {
+      "transactions": 14,
+      "distinct_linked_payments": 14,
+      "payment_alert_count": 1,
+      "branch_totals_preserved": true
+    },
+    "channel_device": {
+      "transactions": 78,
+      "distinct_linked_payments": 78,
+      "payment_alert_count": 10,
+      "branch_totals_preserved": true
+    },
+    "branch_origin": {
+      "transactions": 1184,
+      "distinct_linked_payments": 1184,
+      "payment_alert_count": 63,
+      "branch_totals_preserved": true
+    },
+    "reversal_flag": {
+      "transactions": 44,
+      "distinct_linked_payments": 44,
+      "payment_alert_count": 25,
+      "branch_totals_preserved": true
+    }
+  },
+  "limitations": [
+    "Device attributes are recorded profile context, not proven historical event-time state.",
+    "Branch region follows channel branch only; no customer-residency fallback.",
+    "Payment panels select distinct instructions linked to filtered transactions; payment-event dates are independent.",
+    "No financial headline, new fraud classification, current-source upstream rebuild or all-dashboard reconciliation certified; #98/#99/#100 remain open."
+  ],
+  "elapsed_seconds": 43.785,
+  "browser": {
+    "desktop": {
+      "viewport": [
+        1440,
+        1100
+      ],
+      "metrics": [
+        "1,400",
+        "44",
+        "1,157",
+        "216",
+        "0",
+        "1,400",
+        "115",
+        "70",
+        "0"
+      ],
+      "horizontal_overflow": false
+    },
+    "reversed_status_filter": {
+      "source_transactions": 29,
+      "actual_cards": [
+        "29",
+        "29",
+        "22",
+        "14",
+        "0",
+        "29",
+        "19",
+        "18",
+        "0"
+      ]
+    },
+    "empty_combination": {
+      "real_source_values": true,
+      "explicit_empty_message": true,
+      "no_stale_metrics": true
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "horizontal_overflow": false
+    },
+    "visible_exceptions": 0,
+    "actual_local_hive_used": true,
+    "filter_interaction": "Search and keyboard selection using native combobox controls"
+  },
+  "offline_regression": {
+    "analytics_passed": 87,
+    "full_tests_passed": 208,
+    "linux_only_windows_skips": 2,
+    "subtests_passed": 1471,
+    "python_files_lint_clean": 164,
+    "workspace": "sanitized tracked-source snapshot; private local environment excluded"
+  },
+  "visual_review": {
+    "reviewed_views": [
+      "volume",
+      "channel/device",
+      "branch activity",
+      "linked payments",
+      "mobile filters"
+    ],
+    "screenshots_local_only": ".ci-artifacts/issue97-transactions-*.png",
+    "screenshot_sha256": {
+      "issue97-transactions-branches.png": "a29b22713330e6553c44c8aa8c7d4548512dbc2805a44f5e02849c32658e517b",
+      "issue97-transactions-desktop.png": "9e2ce0f7594dbd47ddac8d2e9ff83bf926944b9b2ae92b35f5ca610b3540f33a",
+      "issue97-transactions-devices.png": "370084473ed4c23d0ebac3f291cf3890b7a1cfa58a9331b37bbd7f829a645198",
+      "issue97-transactions-mobile.png": "268248eb209d1e057cb9ebf2c7ae47a3edcd30647b658bdf6b8ea6d4e1d73589",
+      "issue97-transactions-payments.png": "12e440b9afe085316a9c601d76c9e7e85f5dac5595526cad6c6f87ba05f09c0c"
+    },
+    "interaction_note": "Native search/keyboard filtering verified; broader pointer/UX performance qualification remains #99."
+  },
+  "delivery": {
+    "branch": "92-phase-9-analytics-dashboard",
+    "pr": 130,
+    "draft": true,
+    "task_commits": [
+      "5f55a15",
+      "f6a7d4e",
+      "386c678",
+      "containing fourth task commit"
+    ],
+    "runtime_deployed": false,
+    "source_fact_or_dimension_rebuild": false
+  }
+}
