@@ -14,6 +14,7 @@ from analytics.gold import GoldConnectionError, GoldReader
 from analytics.metric_policy import validate as validate_policy
 from analytics.operations import OperationsDataError, operations_frame, case_frame, FILTERS as OP_FILTERS, filtered_alerts
 from analytics.transactions import TransactionDataError, transaction_frame, payment_frame, FILTERS as TX_FILTERS, filtered, linked_payments
+from analytics.transactions import category
 import pandas as pd
 
 
@@ -93,11 +94,100 @@ def validate(reader: GoldReader) -> dict:
         operations = reader.operations_data()
         executive = reader.executive_data()
         daily = reader.alignment_daily()
+        groups = {"transactions": transactions, "operations": operations, "executive": executive, "daily_fact": {"daily": daily}}
+        canonical = {group: {name: sorted(rows, key=lambda row: json.dumps(row, sort_keys=True, default=str))
+                              for name, rows in tables.items()} for group, tables in groups.items()}
+        report["data_fingerprint"] = hashlib.sha256(json.dumps(canonical, sort_keys=True, default=str).encode()).hexdigest()
+        report["data_observed_at_utc"] = datetime.now(timezone.utc).isoformat()
         report.update(reconcile_counts(executive, transactions, operations, daily))
         report["filter_review"] = review_filters(executive, transactions, operations)
+        report["dimensional_review"] = review_dimensions(transactions, operations)
     except (GoldConnectionError, AlignmentError):
         report["error"] = "source_or_publication_alignment_failed"
     return report
+
+
+def review_dimensions(transactions: dict, operations: dict) -> dict:
+    """Verify the declared attribution routes against independent source-key dictionaries."""
+    try:
+        tx = transaction_frame(transactions)
+        ops = operations_frame(operations)
+        channels = {row["channel_event_id"]: row for row in transactions["dim_channel"]}
+        devices = {row["device_id"]: row for row in transactions["dim_device"]}
+        branches = {row["branch_id"]: row for row in transactions["dim_branch"]}
+        units = {row["business_unit_id"]: row for row in operations["dim_business_unit"]}
+        def key(value):
+            return None if pd.isna(value) else value
+        for row in tx.to_dict("records"):
+            channel = channels.get(key(row["channel_event_id"]), {})
+            branch = branches.get(channel.get("branch_id"), {})
+            if key(row["branch_id"]) != channel.get("branch_id") or key(row["region_id"]) != branch.get("region_id"):
+                raise AlignmentError("Transaction origin used a different attribution route")
+            if row["channel_code"] != category(channel.get("channel_code")):
+                raise AlignmentError("Channel label differs from its event-key source")
+            device = devices.get(key(row["device_id"]), {})
+            for field in ("device_status", "operating_system_code", "device_risk_band"):
+                if row[field] != category(device.get(field)):
+                    raise AlignmentError("Device context differs from its device-key source")
+        for row in ops.to_dict("records"):
+            unit = units.get(key(row["owning_business_unit_id"]), {})
+            if key(row["region_id"]) != unit.get("region_id"):
+                raise AlignmentError("Operations region did not follow owning business unit")
+        for frame, fields in ((tx, ("channel_code", "operating_system_code", "branch_label", "origin_region")),
+                              (ops, ("alert_status", "alert_severity", "queue_code", "business_unit_label", "analyst_team_label", "region_label"))):
+            for field in fields:
+                if int(frame.groupby(field, dropna=False).size().sum()) != len(frame):
+                    raise AlignmentError("A dimension breakdown dropped source rows")
+        return {"valid": True, "transaction_rows_before_after": [len(transactions["fact_transactions"]), len(tx)],
+                "alert_rows_before_after": [len(operations["alerts"]), len(ops)],
+                "transaction_region_role": "channel_branch_origin", "operations_region_role": "owning_business_unit",
+                "unknown_transaction_branch_rows": int(tx.branch_id.isna().sum()),
+                "distinct_linked_cases": len(case_frame(ops)), "source_routes_checked": True,
+                "device_and_org_attributes": "recorded context; no event-time history or customer-residency fallback"}
+    except (ValueError, KeyError, TypeError):
+        raise AlignmentError("Dimensional consistency review failed") from None
+
+
+def warehouse_proof(proof: dict, root: Path = ROOT, required: set[str] | None = None) -> dict:
+    """Require passing warehouse results and current source fingerprints, not a stale success file."""
+    required = required or {"test_dashboard_kpi_alignment", "test_executive_period_reconciliation", "test_kpi_rate_guardrails"}
+    if proof.get("schema_version") != 1 or not proof.get("invocation_id") or proof.get("matching_manifest_invocation") is not True:
+        raise AlignmentError("Invalid warehouse proof identity")
+    results = {result["name"]: result for result in proof["results"]}
+    if len(results) != len(proof["results"]):
+        raise AlignmentError("Duplicate warehouse result identity")
+    if not required <= set(results) or any(results[name]["status"] != "pass" or results[name]["failures"] != 0 for name in required):
+        raise AlignmentError("Warehouse checks did not pass")
+    required_paths = {"dbt/tests/validation/" + name + ".sql" if name in ("test_dashboard_kpi_alignment", "test_dashboard_flag_alignment")
+                      else "dbt/tests/gold/" + name + ".sql" for name in required}
+    required_paths.add("dbt/models/gold/facts/fact_daily_fraud_metrics.sql")
+    required_paths |= set(json.loads((root / "analytics/metric-contract.json").read_text())["model_sources"].values())
+    for relative in required_paths:
+        if relative not in proof["source_checksums"]:
+            raise AlignmentError("Missing executed source identity")
+        actual = hashlib.sha256((root / relative).read_text(encoding="utf-8").strip().encode()).hexdigest()
+        if actual != proof["source_checksums"][relative]:
+            raise AlignmentError("Executed warehouse source differs from checkout")
+    for name in ("fraudlens_pct", "fraudlens_safe_divide"):
+        raw = proof["macro_sources"][name]
+        if not raw.strip() or raw.strip() not in (root / "dbt/macros/kpi_metrics.sql").read_text(encoding="utf-8"):
+            raise AlignmentError("Executed rate macro differs from checkout")
+    return {"valid": True, "invocation_id": proof["invocation_id"], "generated_at_utc": proof["generated_at_utc"],
+            "tests": [results[name] for name in sorted(required)], "executed_sources_match": True,
+            "current_source_build_certified": False, "scope": "published metric SQL checks; no upstream rebuild or monetary certification"}
+
+
+def data_proof(before: dict, current: dict, proofs: list[dict]) -> dict:
+    if before.get("valid") is not True or not before.get("data_fingerprint") or before["data_fingerprint"] != current.get("data_fingerprint"):
+        raise AlignmentError("Published data changed during qualification")
+    observed_before = datetime.fromisoformat(before["observed_at_utc"])
+    observed_after = datetime.fromisoformat(current["data_observed_at_utc"])
+    if any(observed_before > datetime.fromisoformat(proof["started_at_utc"])
+           or observed_after < datetime.fromisoformat(proof["generated_at_utc"]) for proof in proofs):
+        raise AlignmentError("Warehouse execution lies outside the observed data window")
+    return {"valid": True, "same_published_data_before_after": True, "data_fingerprint": before["data_fingerprint"],
+            "before_utc": before["observed_at_utc"], "after_utc": current["data_observed_at_utc"],
+            "scope": "observed stable local data window; not a database transaction or production freshness SLA"}
 
 
 def review_filters(executive: dict, transactions: dict, operations: dict) -> dict:
@@ -148,13 +238,36 @@ def review_filters(executive: dict, transactions: dict, operations: dict) -> dic
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, default=Path(".ci-artifacts/issue98-alignment.json"))
+    parser.add_argument("--warehouse-proof", type=Path, default=Path(".ci-artifacts/issue98-warehouse-proof.json"))
+    parser.add_argument("--flag-proof", type=Path)
+    parser.add_argument("--before-state", type=Path, default=Path(".ci-artifacts/issue98-before-state.json"))
+    parser.add_argument("--capture-state", type=Path)
     args = parser.parse_args()
     report = validate(GoldReader())
+    if args.capture_state:
+        state = {"schema_version": 1, "valid": report["valid"], "data_fingerprint": report.get("data_fingerprint"),
+                 "observed_at_utc": report.get("data_observed_at_utc")}
+        args.capture_state.parent.mkdir(parents=True, exist_ok=True)
+        args.capture_state.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"captured": report["valid"], "state": str(args.capture_state)}))
+        return 0 if report["valid"] else 1
+    report["count_consistency_valid"] = report["valid"]
+    try:
+        primary = json.loads(args.warehouse_proof.read_text(encoding="utf-8"))
+        flags_proof = json.loads((args.flag_proof or args.warehouse_proof).read_text(encoding="utf-8"))
+        report["warehouse_validation"] = warehouse_proof(primary)
+        report["warehouse_flag_validation"] = warehouse_proof(flags_proof, required={"test_dashboard_flag_alignment"})
+        report["data_window_validation"] = data_proof(json.loads(args.before_state.read_text(encoding="utf-8")), report, [primary, flags_proof])
+    except (OSError, ValueError, KeyError, TypeError):
+        report["valid"] = False
+        report["warehouse_validation"] = {"valid": False, "error": "missing_failed_or_stale_warehouse_proof"}
     identity = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, check=False)
     paths = ["analytics/reconcile.py", "analytics/gold.py", "analytics/gold-models.json", "analytics/executive.py",
              "analytics/operations.py", "analytics/transactions.py", "dbt/tests/validation/test_dashboard_kpi_alignment.sql",
              "dbt/tests/gold/test_executive_period_reconciliation.sql", "dbt/macros/kpi_metrics.sql",
              "analytics/metric-contract.json", "analytics/metric_policy.py"]
+    paths += ["dbt/models/gold/gold_exposures.yml", "requirements-analytics.txt", "dbt/tests/gold/test_kpi_rate_guardrails.sql"]
+    paths += ["dbt/tests/validation/test_dashboard_flag_alignment.sql", "scripts/analytics/export_alignment_proof.py"]
     report["source_identity"] = {"checkout_commit": identity.stdout.decode().strip() if identity.returncode == 0 else None,
                                  "working_tree_note": "Fingerprints identify tested files; checkout SHA alone is not the final tree.",
                                  "source_file_sha256": {p: hashlib.sha256((ROOT / p).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in paths}}

@@ -4,3 +4,5 @@ PyHive==0.7.0
 thrift==0.25.0
 thrift-sasl==0.4.3
 pure-sasl==0.6.2
+# Publication-contract and exposure validation; same pinned parser as repository CI.
+PyYAML==6.0.3

@@ -46,3 +46,7 @@ The validator independently queries the Gold row/distinct/null alert-key counts,
 The December 2 qualification found 70 unique alerts and 34 distinct linked cases; 36 alerts have no linked case. All 34 cases have recorded status `CLOSED`, but **none has a closure timestamp**. All 70 case-opening SLA flags are **unknown**. Twenty-eight linked cases have disposition records; record presence does not identify their outcome. These gaps remain visible; no duration, completed-investigation percentage, live-overdue count or financial headline is published.
 
 See the [sanitized delivery evidence](evidence/issue-96-operations-dashboard.json) for actual source counts, filter results and desktop/mobile checks. Screenshots are local operator artifacts under ignored `.ci-artifacts/`. Hosted CI is warehouse-free and is separate from live Docker/browser qualification. The four task commits cover volume (`644a8f9`), status/resolution (`1ed3e45`), suspicious patterns (`ecc69c0`) and operational analysis/qualification in the containing fourth commit.
+
+## Published metric qualification (#98)
+
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.

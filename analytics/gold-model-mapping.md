@@ -1,5 +1,7 @@
 # Dashboard-to-Gold model mapping
 
+Current status: [#98 published-slice qualification and blocked-feature decisions](kpi-alignment.md) supersede the historical design gates below.
+
 Issue [#93](https://github.com/Shreyash2942/FraudLens/issues/93), November 25, 2026. Implements the source alignment for [Q01–Q09 and the dashboard scope](use-cases-dashboard-scope.md). This is static source inspection, not a claim that tables are populated, a BI connector works or values have been reconciled.
 
 ## Existing model inventory and allowed use
@@ -22,7 +24,7 @@ dbt node names and configured aliases below come from SQL. Actual catalog/schema
 | Question | Existing fields / calculation in Gold | Publication gate |
 | --- | --- | --- |
 | Q01 | Daily `total_transactions`, `total_fraud_alerts`; counts align to their respective activity dates. | Validated daily grain, coverage and calendar visibility; no missing-day completeness claim. |
-| Q02 | `alert_rate_pct` = daily alert count / transaction count × 100. | Resolve alert-to-transaction meaning and 0–100 guardrail conflict under #98; no BI clamp or relabeling as confirmed fraud incidence. |
+| Q02 | `alert_rate_pct` = independent alert count / transaction count times 100. | Qualified in #98 as an uncapped activity proxy, not confirmed fraud incidence; source macros, SQL and presentation tests agree. |
 | Q03 | `high_severity_alert_rate_pct` = high-severity alerts / all alerts × 100; `fraud_case_open_rate_pct` = alerts with cases / all alerts × 100. | Issue #95 corrects the schema denominator prose. Verify alert/case uniqueness for further panels; linked-case presence is not investigation completion. |
 | Q04/Q05 | Alert status/severity/queue/owning IDs, `fraud_case_id`, case timestamps and `is_sla_breached`. | Use source classifications, unique alert grain and explicitly nullable case-open SLA semantics; no new live overdue/age KPI. |
 | Q06 | Transaction `is_reversal`, `is_cross_border`, status; global daily `reversal_rate_pct` = reversed transaction count / total transactions × 100. | Issue #95 corrects schema prose for the reversal denominator. Counts can be sliced at transaction grain; new dimensional or period rates require reviewed Gold output. |
@@ -62,3 +64,7 @@ The [operations guide](operations-dashboard.md) maps Q04/Q05 to complete bounded
 ## Implemented transaction/channel slice (#97)
 
 The [transaction guide](transactions-dashboard.md) implements Q06/Q07 and separately labeled linked-payment Q08 context. `dim_device.device_id` supplies recorded operating-system/status/risk-band context; it is not an event-time profile. Channel-event-key, device-key and branch/region-key left lookups must preserve transaction counts. Branch-origin has no customer-residency fallback. The payment population is the distinct instruction references of selected transactions, displayed at its independent event-date grain; payment counts/rollups are never multiplied onto transaction rows. Currency-aware monetary, classification and full freshness/cross-dashboard qualification remain #98.
+
+## Current qualification and gate dispositions (#98)
+
+The [alignment guide](kpi-alignment.md) supersedes the pre-qualification gate wording above for the published slice. Daily/source counts and rates, ALL/month weighted ratios, whole-build context and source flags are tested live in dbt; the Python layer passes through rates and performs only declared additive/coverage operations. Filter and attribution checks preserve alert/transaction/case/instruction grain and distinguish ownership region from branch origin. The [publication contract](metric-contract.json) formally blocks unqualified monetary/FX/confirmed-outcome/duration/event-time/freshness features; these are not certified by closing #98. Existing raw source snapshots remain historical and no upstream fact/dimension rebuild is claimed.

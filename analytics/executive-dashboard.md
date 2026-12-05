@@ -47,3 +47,7 @@ The client reads at most 3,660 daily rows, 121 period rows and one snapshot, wit
 The [delivery evidence](evidence/issue-95-executive-dashboard.json) records the exact tested source fingerprints, actual local Gold coverage, live dbt results and browser checks. Historic #94 evidence intentionally retains its earlier missing-KPI findings. The fourth task commit contains layout, failure/coverage regression checks, documentation and the scoped graph refresh. No credentials or detailed banking records are exported.
 
 Presentation uses the official [Streamlit metric](https://docs.streamlit.io/develop/api-reference/data/st.metric) and [line-chart APIs](https://docs.streamlit.io/develop/api-reference/charts/st.line_chart). Local visual qualification uses [Playwright screenshots](https://playwright.dev/python/docs/screenshots); Playwright is an operator-only tool, not a runtime or CI dependency.
+
+## Published metric qualification (#98)
+
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.

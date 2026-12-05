@@ -1,0 +1,812 @@
+{
+  "schema_version": 1,
+  "issue": 98,
+  "checked_at_utc": "2026-12-05T00:30:35.257174+00:00",
+  "scope": "published synthetic local Gold dashboards",
+  "valid": true,
+  "warehouse_writes": false,
+  "publication_policy": {
+    "valid": true,
+    "files_checked": 8,
+    "errors": [],
+    "scope": "reachable analytics consumption modules; validators excluded because not imported by the app",
+    "limitation": "Static guards cover known dangerous patterns; live dbt tests and review establish actual metric parity."
+  },
+  "data_fingerprint": "c408517fae915d0035db5ce502d90d268240226677fabd38d0d7516cbf111249",
+  "data_observed_at_utc": "2026-12-05T00:30:37.307229+00:00",
+  "counts": {
+    "transactions": 1400,
+    "alerts": 70,
+    "distinct_cases": 34,
+    "payments": 1400,
+    "daily_rows": 91,
+    "period_rows": 5
+  },
+  "snapshot_counts": {
+    "total_payment_events": 1400,
+    "total_fraud_alerts": 70,
+    "high_risk_payment_event_count": 115,
+    "open_alert_count": 51
+  },
+  "daily_fields_reconciled": [
+    "total_transactions",
+    "total_fraud_alerts",
+    "high_severity_alert_count",
+    "alerts_with_cases_count",
+    "reversed_transaction_count",
+    "cross_border_transaction_count"
+  ],
+  "transaction_currency_codes": [
+    "EUR",
+    "GBP",
+    "USD"
+  ],
+  "rate_validation": "dbt shared-macro warehouse tests; no Python percentage formula",
+  "publication_limits": [
+    "Monetary/FX/confirmed-fraud panels stay blocked without qualified contracts.",
+    "Missing closure/SLA fields remain unknown; device/org attributes are not event-time histories.",
+    "Load/build metadata does not certify pipeline freshness."
+  ],
+  "filter_review": {
+    "valid": true,
+    "scenario_count": 89,
+    "scenarios": [
+      {
+        "page": "operations",
+        "filter": "first_day",
+        "selected_rows": 1,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "last_day",
+        "selected_rows": 2,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "alert_severity",
+        "selected_rows": 70,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "alert_status",
+        "selected_rows": 15,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "alert_status",
+        "selected_rows": 36,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "alert_status",
+        "selected_rows": 19,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "queue_code",
+        "selected_rows": 20,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "queue_code",
+        "selected_rows": 14,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "queue_code",
+        "selected_rows": 16,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "queue_code",
+        "selected_rows": 20,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "business_unit_label",
+        "selected_rows": 19,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "business_unit_label",
+        "selected_rows": 19,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "business_unit_label",
+        "selected_rows": 16,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "business_unit_label",
+        "selected_rows": 3,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "business_unit_label",
+        "selected_rows": 12,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "business_unit_label",
+        "selected_rows": 1,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 10,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 9,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 19,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 16,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 3,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 12,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "analyst_team_label",
+        "selected_rows": 1,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "region_label",
+        "selected_rows": 19,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "region_label",
+        "selected_rows": 19,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "region_label",
+        "selected_rows": 16,
+        "valid": true
+      },
+      {
+        "page": "operations",
+        "filter": "region_label",
+        "selected_rows": 16,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "first_day",
+        "selected_rows": 14,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "last_day",
+        "selected_rows": 12,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "transaction_status",
+        "selected_rows": 1116,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "transaction_status",
+        "selected_rows": 160,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "transaction_status",
+        "selected_rows": 80,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "transaction_status",
+        "selected_rows": 15,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "transaction_status",
+        "selected_rows": 29,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "payment_rail_code",
+        "selected_rows": 238,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "payment_rail_code",
+        "selected_rows": 815,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "payment_rail_code",
+        "selected_rows": 165,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "payment_rail_code",
+        "selected_rows": 74,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "payment_rail_code",
+        "selected_rows": 68,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "payment_rail_code",
+        "selected_rows": 40,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "channel_code",
+        "selected_rows": 76,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "channel_code",
+        "selected_rows": 251,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "channel_code",
+        "selected_rows": 199,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "channel_code",
+        "selected_rows": 406,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "channel_code",
+        "selected_rows": 468,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "operating_system_code",
+        "selected_rows": 220,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "operating_system_code",
+        "selected_rows": 267,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "operating_system_code",
+        "selected_rows": 329,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "operating_system_code",
+        "selected_rows": 320,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "operating_system_code",
+        "selected_rows": 264,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_status",
+        "selected_rows": 9,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_status",
+        "selected_rows": 4,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_status",
+        "selected_rows": 177,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_status",
+        "selected_rows": 1210,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_risk_band",
+        "selected_rows": 25,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_risk_band",
+        "selected_rows": 1210,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_risk_band",
+        "selected_rows": 13,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "device_risk_band",
+        "selected_rows": 152,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 1184,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 17,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 30,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 15,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 9,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 15,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 12,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 8,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 23,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 17,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 3,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 12,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 5,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 14,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 20,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 3,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "branch_label",
+        "selected_rows": 13,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "origin_region",
+        "selected_rows": 1184,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "origin_region",
+        "selected_rows": 58,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "origin_region",
+        "selected_rows": 59,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "origin_region",
+        "selected_rows": 46,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "origin_region",
+        "selected_rows": 53,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "reversal_label",
+        "selected_rows": 1356,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "reversal_label",
+        "selected_rows": 44,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "cross_border_label",
+        "selected_rows": 243,
+        "valid": true
+      },
+      {
+        "page": "transactions",
+        "filter": "cross_border_label",
+        "selected_rows": 1157,
+        "valid": true
+      },
+      {
+        "page": "executive",
+        "period": "2026-02",
+        "observed_days": 28,
+        "valid": true
+      },
+      {
+        "page": "executive",
+        "period": "2026-03",
+        "observed_days": 31,
+        "valid": true
+      },
+      {
+        "page": "executive",
+        "period": "2026-04",
+        "observed_days": 30,
+        "valid": true
+      },
+      {
+        "page": "executive",
+        "period": "2026-05",
+        "observed_days": 2,
+        "valid": true
+      },
+      {
+        "page": "executive",
+        "period": "ALL",
+        "observed_days": 91,
+        "valid": true
+      }
+    ],
+    "snapshot_isolated": true,
+    "payment_dates_independent": true,
+    "all_observed_filter_values_checked": true
+  },
+  "dimensional_review": {
+    "valid": true,
+    "transaction_rows_before_after": [
+      1400,
+      1400
+    ],
+    "alert_rows_before_after": [
+      70,
+      70
+    ],
+    "transaction_region_role": "channel_branch_origin",
+    "operations_region_role": "owning_business_unit",
+    "unknown_transaction_branch_rows": 1184,
+    "distinct_linked_cases": 34,
+    "source_routes_checked": true,
+    "device_and_org_attributes": "recorded context; no event-time history or customer-residency fallback"
+  },
+  "count_consistency_valid": true,
+  "warehouse_validation": {
+    "valid": true,
+    "invocation_id": "3aabc20f-7d2e-4991-83f4-1bbb815f6f43",
+    "generated_at_utc": "2026-12-05T00:28:48.745608Z",
+    "tests": [
+      {
+        "name": "test_dashboard_kpi_alignment",
+        "status": "pass",
+        "failures": 0,
+        "execution_seconds": 245.44049501419067
+      },
+      {
+        "name": "test_executive_period_reconciliation",
+        "status": "pass",
+        "failures": 0,
+        "execution_seconds": 66.21878695487976
+      },
+      {
+        "name": "test_kpi_rate_guardrails",
+        "status": "pass",
+        "failures": 0,
+        "execution_seconds": 24.168027639389038
+      }
+    ],
+    "executed_sources_match": true,
+    "current_source_build_certified": false,
+    "scope": "published metric SQL checks; no upstream rebuild or monetary certification"
+  },
+  "warehouse_flag_validation": {
+    "valid": true,
+    "invocation_id": "3aabc20f-7d2e-4991-83f4-1bbb815f6f43",
+    "generated_at_utc": "2026-12-05T00:28:48.745608Z",
+    "tests": [
+      {
+        "name": "test_dashboard_flag_alignment",
+        "status": "pass",
+        "failures": 0,
+        "execution_seconds": 27.511717557907104
+      }
+    ],
+    "executed_sources_match": true,
+    "current_source_build_certified": false,
+    "scope": "published metric SQL checks; no upstream rebuild or monetary certification"
+  },
+  "data_window_validation": {
+    "valid": true,
+    "same_published_data_before_after": true,
+    "data_fingerprint": "c408517fae915d0035db5ce502d90d268240226677fabd38d0d7516cbf111249",
+    "before_utc": "2026-12-05T00:22:34.842622+00:00",
+    "after_utc": "2026-12-05T00:30:37.307229+00:00",
+    "scope": "observed stable local data window; not a database transaction or production freshness SLA"
+  },
+  "source_identity": {
+    "checkout_commit": "09cc09bf550f7e581aca4245a11f214df9200c85",
+    "working_tree_note": "Fingerprints identify tested files; checkout SHA alone is not the final tree.",
+    "source_file_sha256": {
+      "analytics/reconcile.py": "b7516a64d122ce8daba920ba8b116214393fed7a33a3e0efdfc0ccbda2dae9b5",
+      "analytics/gold.py": "2b2be8b135e409bf770f207340d30067644cb6219b9aedac6231377fea4cc4ca",
+      "analytics/gold-models.json": "7f09419fe133dc6ccc45bffd26f747d675a6bc543e3be5749bc13f01bac27c4b",
+      "analytics/executive.py": "37004d3fa67cf814b1f3780b572fe2062b720b3ecc8f85bc70a559cd71c7a2a5",
+      "analytics/operations.py": "112cb4f03e03919aa87a201f4e1e5b61a95b52635221a8b1e34b16f93ff1e36b",
+      "analytics/transactions.py": "1d1b6ad2cba8d33abf5d7fa034e07f68b5581cad8b5a02a58cadbefa1dd2e622",
+      "dbt/tests/validation/test_dashboard_kpi_alignment.sql": "1211f5fde933b75d7bc695d0a007bb1125943ce12f8e437483a54f15521d016c",
+      "dbt/tests/gold/test_executive_period_reconciliation.sql": "d7f2f8afca7664ffd8e4cccc70a497cfeac6fe6684a32e0da146045aaab15c9b",
+      "dbt/macros/kpi_metrics.sql": "9c9b8c29b8473b095a2799b0e29c64b30edde3558192303caaa61180087139f3",
+      "analytics/metric-contract.json": "4dc59710475bee9ea3d0c2aa498efe6a8d14f0e5e6733b6e58f4e16f2bfda75e",
+      "analytics/metric_policy.py": "7c48dea421b00ceb9566cbd00576aac6f44c936b47935491964f1679c128e707",
+      "dbt/models/gold/gold_exposures.yml": "3f46ff279e09c028bb697de2ab0f870eb587c19d3c2dd3070f5d7973c7e7d186",
+      "requirements-analytics.txt": "c96587e8a98cfb962d9823f2118cbfc707e9509b4ba3b198e91f488498bb9537",
+      "dbt/tests/gold/test_kpi_rate_guardrails.sql": "85ef6968310985bf8728f3786ae22f4125223692273da151ab85e0288b0411e4",
+      "dbt/tests/validation/test_dashboard_flag_alignment.sql": "ac14dccd423d3dab7ce884801812b425ca525874d0ca8af2fe2ec3e49629fa51",
+      "scripts/analytics/export_alignment_proof.py": "d442cea905d8d7b19133cc7ecbb64396e8b0deaa898b4bdd70d122502805672b"
+    }
+  },
+  "delivery_date": "2026-12-04",
+  "paid_resources_created": false,
+  "containers_created": false,
+  "source_warehouse_writes": false,
+  "branch": "92-phase-9-analytics-dashboard",
+  "pull_request": 130,
+  "pull_request_kept_draft": true,
+  "metadata_validation": {
+    "naming_rules": {
+      "valid": true,
+      "summary": "[naming] validation passed for 62 dbt models."
+    },
+    "governance_metadata": {
+      "valid": true,
+      "summary": "[governance] validation passed for 23 critical models."
+    },
+    "contracts": {
+      "valid": true,
+      "summary": "[contract] validation passed for 19 contract-critical models."
+    },
+    "contract_alignment": {
+      "valid": true,
+      "summary": "[contract-alignment] validation passed across 9 interface checks."
+    },
+    "failure_policy": {
+      "valid": true,
+      "summary": "[failure-policy] validation passed for selector coverage and tag policy."
+    }
+  },
+  "browser": {
+    "executive": {
+      "all_cards": [
+        "5.00%",
+        "1,400",
+        "70",
+        "70",
+        "115",
+        "51"
+      ],
+      "period": "2026-02",
+      "period_cards": [
+        "4.15%",
+        "434",
+        "18",
+        "18",
+        "115",
+        "51"
+      ],
+      "snapshot_unchanged": true,
+      "exceptions": 0
+    },
+    "operations": {
+      "all_cards": [
+        "70",
+        "34",
+        "36",
+        "0"
+      ],
+      "open_alert_cards": [
+        "36",
+        "0",
+        "36",
+        "0"
+      ],
+      "region_role": "owning business unit",
+      "exceptions": 0
+    },
+    "transactions": {
+      "all_cards": [
+        "1,400",
+        "44",
+        "1,157",
+        "216",
+        "0",
+        "1,400",
+        "115",
+        "70",
+        "0"
+      ],
+      "reversal_flag_cards": [
+        "44",
+        "44",
+        "35",
+        "18",
+        "0",
+        "44",
+        "27",
+        "25",
+        "0"
+      ],
+      "region_role": "channel branch origin",
+      "exceptions": 0
+    },
+    "cross_page_filters_independent": true,
+    "desktop_horizontal_overflow": false,
+    "mobile_horizontal_overflow": false,
+    "actual_local_hive_used": true,
+    "interaction": "Native search/keyboard filtering; pointer/performance qualification remains #99",
+    "screenshots_local_only": {
+      "issue98-executive.png": "7f01041e42ac3f7780a48efaf61e76706a387dc0a4c58bd98317219596657d87",
+      "issue98-mobile.png": "268248eb209d1e057cb9ebf2c7ae47a3edcd30647b658bdf6b8ea6d4e1d73589",
+      "issue98-operations.png": "5f9c7818f4783c878476c08d036d53f5766aecef292b56537ab85d359f369c28",
+      "issue98-transactions.png": "9d3c0772522ea064a86326cc9a08b355cc5380d3f49c750f6882090e6eb0006a"
+    },
+    "visual_review": "Transaction desktop filter panel and metric cards reviewed; automated page, filter, error and overflow checks cover all three pages. Broader usability qualification remains issue #99."
+  },
+  "regression_validation": {
+    "analytics_tests": 121,
+    "isolated_tracked_source_tests_windows": 242,
+    "subtests": 1471,
+    "windows_linux_only_skips": 2,
+    "failures": 0,
+    "errors": 0,
+    "lint": "Final tracked-source lint recorded separately in GitHub CI; source-specific policy checks passed."
+  },
+  "negative_coverage": [
+    "Daily or snapshot count drift, missing date coverage and orphan alert payment references fail.",
+    "Unsupported metrics and duplicate ratio or percentage arithmetic fail publication-policy checks.",
+    "Unknown executive periods, date-clock mixing and unmatched-payment zero-risk substitution are rejected.",
+    "Changed source or macro hashes, wrong invocation, failed or duplicate test results and stale or changed-data windows fail qualification."
+  ],
+  "qualification_limits": [
+    "Synthetic local Hive published slice only; no certification that every upstream table was rebuilt from the current checkout.",
+    "Stable before/after fingerprint is an observation window, not a database transaction or freshness SLA.",
+    "Money/FX, confirmed fraud outcomes, resolution duration, live-overdue SLA and event-time organizational or device history remain blocked by the publication contract.",
+    "No production rollout or external dashboard publishing; issues #99 and #100 remain open."
+  ]
+}

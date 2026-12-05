@@ -128,7 +128,7 @@ def operations_frame(data: dict) -> pd.DataFrame:
         if len(frame) != initial or frame["fraud_alert_id"].duplicated().any():
             raise ValueError("Lookup changed alert grain")
         for column in ("alert_severity", "alert_status", "queue_code"):
-            frame[column] = frame[column].fillna("(Unknown)").replace("", "(Unknown)")
+            frame[column] = frame[column].map(lambda value: value if pd.notna(value) and str(value).strip() else "(Unknown)")
         return frame
     except (ValueError, KeyError, TypeError):
         raise OperationsDataError("Operational source or ownership lookup is invalid") from None

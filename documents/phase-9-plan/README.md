@@ -10,7 +10,7 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 | --- | --- | --- |
 | P0 | #93 | Audience, reporting questions, scope/controls and source-model mapping; four task commits. |
 | P0 | #94 | [Streamlit/Hive connection](../../analytics/connection-guide.md): ten required facts/dimensions read live, column/key checks pass and three repeated access checks pass. Application query allowlist; no server-enforced read-only account is claimed. |
-| P0 alongside build | #98 | Resolve known KPI contract/test/description and grain/currency gaps, then reconcile every published visual against dbt. |
+| P0 alongside build | #98 | [Published KPI alignment](../../analytics/kpi-alignment.md): live dbt/count parity, centralized logic, filter/grain and dimension checks; unsupported financial/outcome/freshness claims blocked. |
 | P1 | #95 | [Executive overview](../../analytics/executive-dashboard.md): live activity cards, daily trends, governed ALL/month ratios and separate whole-build context. |
 | P1 | #96 | [Fraud operations](../../analytics/operations-dashboard.md): live alert volume, recorded status/case coverage, source patterns, validated ownership/date filters and bounded detail. |
 | P1 | #97 | [Transaction/channel analysis](../../analytics/transactions-dashboard.md): transaction volume, device/channel context, branch-origin activity and distinct linked-payment insights. |
@@ -26,3 +26,5 @@ Issue #95 materialized and narrowly qualified the canonical KPIs plus a new exec
 Issue #96 reads existing Gold facts and unique ownership dimensions without warehouse writes. The selected operations slice preserves alert counts before/after joins and reports unknown SLA/closure-time coverage explicitly: recorded CLOSED cases do not acquire invented resolution durations. Parent #92 and #97-#100 remain open; broader source freshness and cross-dashboard reconciliation are not completed by this page.
 
 Issue #97 retains transaction grain across channel/device/branch/region lookups and counts payment measures once per linked instruction. Device profiles are recorded context, branch origin has no customer-residency fallback, and missing payment context stays explicit. No monetary headline, new fraud definition or full source-freshness claim is added. Parent #92 and #98-#100 remain open.
+
+Issue #98 qualifies the currently published synthetic local views under the [metric contract](../../analytics/metric-contract.json). Unsupported monetary, confirmed-outcome, event-time and production freshness claims remain explicitly blocked, requiring new source contracts before expansion. Four warehouse tests, stable-data-window proof, 89 observed filter scenarios, source-key/dimension checks and policy tests supply the scoped evidence. Parent #92 and #99-#100 remain open. Earlier #98 gate references describe the pre-qualification design state.

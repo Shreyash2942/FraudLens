@@ -6,6 +6,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import yaml
 
 from analytics.models import load_models
 
@@ -85,6 +86,15 @@ def validate(root: Path = ROOT) -> dict:
                     pending.extend(alias.name.replace(".", "/") + ".py" for alias in node.names if alias.name.startswith("analytics."))
         if not {page["module"] for page in contract["pages"].values()} <= checked:
             raise ValueError("A declared page is not reachable from the application")
+        exposures = yaml.safe_load((root / "dbt/models/gold/gold_exposures.yml").read_text(encoding="utf-8"))["exposures"]
+        exposures = {exposure["name"]: exposure for exposure in exposures}
+        for page in contract["pages"].values():
+            exposure = exposures[page["exposure"]]
+            refs = {match.group(1) for dependency in exposure["depends_on"]
+                    if (match := re.fullmatch(r"ref\(['\"]([^'\"]+)['\"]\)", dependency))}
+            expected = {metric["model"] for metric in page["metrics"]}
+            if refs != expected or exposure["url"] != "http://127.0.0.1:8501" or exposure["maturity"] != "low":
+                raise ValueError("Exposure lineage or local portfolio boundary differs")
     except (OSError, ValueError, KeyError, SyntaxError, TypeError):
         errors.append({"code": "publication_contract_or_source_invalid"})
     return {"valid": not errors, "files_checked": len(checked), "errors": errors,

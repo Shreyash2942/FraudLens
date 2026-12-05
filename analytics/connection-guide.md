@@ -73,3 +73,7 @@ The historical #94 evidence above remains unchanged. Issue #95 subsequently mate
 ## Transaction/channel follow-up (#97)
 
 The [transaction dashboard](transactions-dashboard.md) adds fixed bounded reads for transaction/payment facts and channel/device/branch/region lookups. The device dimension is an optional inspector dependency and required by that page; the original ten required connection models are unchanged. No raw account/customer/card/session/IP fields or arbitrary SQL are exposed. Current Gold availability and the page-specific evidence remain separate from historical #94 connection findings.
+
+## Published metric qualification (#98)
+
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.

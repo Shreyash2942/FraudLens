@@ -51,3 +51,7 @@ The December 3 source qualification covers 1,400 transactions and 1,400 payment 
 See the [sanitized delivery evidence](evidence/issue-97-transactions-dashboard.json) for actual filter outcomes, source fingerprints and desktop/mobile checks. Screenshots remain local under ignored `.ci-artifacts/`; reports publish aggregate counts only. Load/build metadata does not establish current-source pipeline freshness. No existing fact/dimension is rebuilt, and no full upstream or all-dashboard reconciliation is certified. #98, #99 and #100 remain open for broader reconciliation, usability/performance and final handoff.
 
 Four task commits cover volume (`5f55a15`), channel/device (`f6a7d4e`), branch activity (`386c678`) and payment insights/qualification in the containing fourth commit. Hosted CI is warehouse-free and separately validates the final pushed source; local Hive/browser evidence is not inferred from passing CI.
+
+## Published metric qualification (#98)
+
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.

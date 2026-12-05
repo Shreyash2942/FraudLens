@@ -1,5 +1,7 @@
 # Analytics use cases and dashboard scope
 
+Current status: [#98 published-slice qualification and blocked-feature decisions](kpi-alignment.md) supersede the historical design gates below.
+
 Issue [#93](https://github.com/Shreyash2942/FraudLens/issues/93), parent [#92](https://github.com/Shreyash2942/FraudLens/issues/92), Phase 9: Analytics & Dashboard. Design date: November 25, 2026 (America/New_York).
 
 ## Audiences and decisions
@@ -59,3 +61,7 @@ Exclude production decisions, case/alert write-back, PII/customer-identity brows
 Issue #93 is a design deliverable. Its completion does not complete #94–#100, prove materialized Gold availability, implement a BI connection or validate dashboard numbers. Phase 8 CI passing and closed issue states do not establish those runtime outcomes. PR #129 remains the separate pending Phase 8 documentation follow-up.
 
 The [Gold source and metric mapping](gold-model-mapping.md) traces every question to existing nodes, aliases, fields, safe dimension routes and publication gates. Four task commits cover audiences (`67c2fb8`), priority questions (`cdee1ed`), scope/delivery (`611a343`) and that mapping (the containing fourth commit). Validation is source/document consistency and PR CI; live BI, currency reconciliation and runtime evidence belong to the downstream issues.
+
+## Published metric qualification (#98)
+
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.
