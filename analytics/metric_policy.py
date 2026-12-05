@@ -49,6 +49,11 @@ def validate(root: Path = ROOT) -> dict:
             raise ValueError("Unsupported publication contract")
         ids = set()
         for page in contract["pages"].values():
+            tree = ast.parse((root / page["module"]).read_text(encoding="utf-8"))
+            declared = [node for node in tree.body if isinstance(node, ast.Assign)
+                        and any(isinstance(target, ast.Name) and target.id == "FILTERS" for target in node.targets)]
+            if declared and set(ast.literal_eval(declared[0].value)) != set(page["filters"]):
+                raise ValueError("Presentation filters and governed grain contract differ")
             for metric in page["metrics"]:
                 if metric["id"] in ids or metric["operation"] not in contract["allowed_operations"]:
                     raise ValueError("Invalid metric operation or identifier")

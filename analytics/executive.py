@@ -98,6 +98,14 @@ def executive_records(data: dict) -> dict:
         raise ExecutiveDataError("Executive Gold coverage, grain or build is invalid") from None
 
 
+def select_period(data: dict, key: str) -> tuple[dict, list[dict]]:
+    """Select only an existing governed period; snapshot context has no date-filter argument."""
+    periods = {period["period_key"]: period for period in data["periods"]}
+    if key not in periods:
+        raise ExecutiveDataError("Unsupported executive period")
+    return periods[key], [row for row in data["daily"] if key == "ALL" or str(row["metric_date"])[:7] == key]
+
+
 def render_executive() -> None:
     st.title("Executive overview")
     st.caption("FraudLens · synthetic portfolio · global Gold activity")
@@ -122,8 +130,7 @@ def render_executive() -> None:
     periods = {p["period_key"]: p for p in data["periods"]}
     key = st.selectbox("Reporting period", ["ALL"] + sorted(k for k in periods if k != "ALL"),
                        format_func=lambda value: "All observed dates" if value == "ALL" else value)
-    period = periods[key]
-    rows = [r for r in data["daily"] if key == "ALL" or str(r["metric_date"])[:7] == key]
+    period, rows = select_period(data, key)
     value = f"{period['alert_rate_pct']:,.2f}%" if period["total_transactions"] else "Not applicable"
     columns = st.columns(4)
     columns[0].metric("Fraud-alert activity rate", value, border=True,

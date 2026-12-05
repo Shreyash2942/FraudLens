@@ -246,8 +246,8 @@ def render_payments(frame: pd.DataFrame, payments: pd.DataFrame) -> None:
     st.caption(f"Unique instructions linked to selected transactions, not all payments in a transaction-date window. {len(payments):,} source payment rows loaded; payment event dates have their own clock.")
     columns = st.columns(4)
     columns[0].metric("Linked payment instructions", f"{len(selected):,}", border=True)
-    columns[1].metric("High-risk payment flag true", f"{(selected.is_high_risk_payment_event == True).sum():,}", border=True)
-    columns[2].metric("Recorded payment alert count", f"{selected.fraud_alert_count.sum():,}", border=True)
+    columns[1].metric("High-risk payment flag true", f"{(selected.is_high_risk_payment_event == True).sum():,}" if len(selected) else "Not available", border=True)
+    columns[2].metric("Recorded payment alert count", f"{selected.fraud_alert_count.sum():,}" if len(selected) else "Not available", border=True)
     columns[3].metric("Missing payment context", f"{missing.sum():,}", border=True,
                       help="Selected transactions with a missing or unmatched payment-instruction reference.")
     if selected.empty:

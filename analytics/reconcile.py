@@ -9,11 +9,12 @@ import json
 from pathlib import Path
 import subprocess
 
-from analytics.executive import ExecutiveDataError, executive_records
+from analytics.executive import ExecutiveDataError, executive_records, select_period
 from analytics.gold import GoldConnectionError, GoldReader
 from analytics.metric_policy import validate as validate_policy
-from analytics.operations import OperationsDataError, operations_frame, case_frame
-from analytics.transactions import TransactionDataError, transaction_frame, payment_frame
+from analytics.operations import OperationsDataError, operations_frame, case_frame, FILTERS as OP_FILTERS, filtered_alerts
+from analytics.transactions import TransactionDataError, transaction_frame, payment_frame, FILTERS as TX_FILTERS, filtered, linked_payments
+import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,9 +94,55 @@ def validate(reader: GoldReader) -> dict:
         executive = reader.executive_data()
         daily = reader.alignment_daily()
         report.update(reconcile_counts(executive, transactions, operations, daily))
+        report["filter_review"] = review_filters(executive, transactions, operations)
     except (GoldConnectionError, AlignmentError):
         report["error"] = "source_or_publication_alignment_failed"
     return report
+
+
+def review_filters(executive: dict, transactions: dict, operations: dict) -> dict:
+    """Exercise every currently observed category and both inclusive date boundaries."""
+    try:
+        tx = transaction_frame(transactions)
+        ops = operations_frame(operations)
+        payments = payment_frame(transactions["fact_payment_events"])
+        exe = executive_records(executive)
+        snapshot_before = json.dumps(exe["snapshot"], sort_keys=True, default=str)
+        scenarios = []
+        for page, frame, definitions, date_field, selector, key in (
+                ("operations", ops, OP_FILTERS, "alert_created_date", filtered_alerts, "fraud_alert_id"),
+                ("transactions", tx, TX_FILTERS, "transaction_date", filtered, "payment_transaction_id")):
+            lower, upper = frame[date_field].min(), frame[date_field].max()
+            samples = [("first_day", lower, lower, {}), ("last_day", upper, upper, {})]
+            samples.extend((field, lower, upper, {field: [value]}) for field in definitions for value in sorted(frame[field].unique()))
+            records = frame.to_dict("records")
+            for name, start, end, selections in samples:
+                selected = selector(frame, start, end, selections)
+                expected = [row for row in records if start <= row[date_field] <= end
+                            and all(not values or row[field] in values for field, values in selections.items())]
+                if set(selected[key]) != {row[key] for row in expected}:
+                    raise AlignmentError("Filter population differs")
+                if page == "operations":
+                    expected_cases = {row["fraud_case_id"] for row in expected if pd.notna(row["fraud_case_id"])}
+                    if set(case_frame(selected).fraud_case_id) != expected_cases:
+                        raise AlignmentError("Case filters changed distinct case coverage")
+                else:
+                    expected_instructions = {row["payment_instruction_id"] for row in expected if pd.notna(row["payment_instruction_id"])}
+                    actual = linked_payments(selected, payments)
+                    if set(actual.payment_instruction_id) != expected_instructions & set(payments.payment_instruction_id):
+                        raise AlignmentError("Payment filter mixed dates or multiplied instructions")
+                scenarios.append({"page": page, "filter": name, "selected_rows": len(selected), "valid": True})
+        for key in (period["period_key"] for period in exe["periods"]):
+            period, rows = select_period(exe, key)
+            if len(rows) != period["observed_days"]:
+                raise AlignmentError("Executive period coverage differs")
+            scenarios.append({"page": "executive", "period": key, "observed_days": len(rows), "valid": True})
+        if json.dumps(exe["snapshot"], sort_keys=True, default=str) != snapshot_before:
+            raise AlignmentError("Executive period filters mutated the whole-build snapshot")
+        return {"valid": True, "scenario_count": len(scenarios), "scenarios": scenarios,
+                "snapshot_isolated": True, "payment_dates_independent": True, "all_observed_filter_values_checked": True}
+    except (ValueError, KeyError, TypeError):
+        raise AlignmentError("Filter/grain review failed") from None
 
 
 def main() -> int:
