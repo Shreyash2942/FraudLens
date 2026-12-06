@@ -110,7 +110,8 @@ def render_executive() -> None:
     st.title("Executive overview")
     st.caption("FraudLens · synthetic portfolio · global Gold activity")
     st.write("Monitor transaction and fraud-alert activity using governed warehouse KPIs.")
-    if st.button("Load Gold dashboard", type="primary"):
+    if st.button("Refresh Gold data" if "executive_data" in st.session_state else "Load Gold dashboard",
+                 key="executive_load", type="primary", help="Read current local Gold outputs. Filters and navigation reuse the loaded session data."):
         try:
             with st.spinner("Reading local Gold outputs; cold Hive queries can take a minute."):
                 connection = st.connection("fraudlens_gold", type=HiveGoldConnection)

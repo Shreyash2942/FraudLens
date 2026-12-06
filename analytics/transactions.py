@@ -149,7 +149,8 @@ def render_transactions() -> None:
     st.title("Transaction and channel analysis")
     st.caption("FraudLens | synthetic portfolio | transaction-date activity")
     st.write("Explore transaction behavior using recorded Gold classifications and counts.")
-    if st.button("Load transaction dashboard", type="primary"):
+    if st.button("Refresh Gold data" if "transaction_frame" in st.session_state else "Load transaction dashboard",
+                 key="transactions_load", type="primary", help="Read current local Gold outputs. Filters and navigation reuse the loaded session data."):
         try:
             with st.spinner("Reading local Gold transaction data..."):
                 data = st.connection("fraudlens_gold", type=HiveGoldConnection).transactions_data()
@@ -193,6 +194,21 @@ def render_transactions() -> None:
     middle.metric("Reversal flag true", f"{(frame.is_reversal == True).sum():,}", border=True)
     right.metric("Cross-border flag true", f"{(frame.is_cross_border == True).sum():,}", border=True)
     st.caption("Source flags are counts, not fraud classifications or derived rates. Unknown flags are reported below.")
+    overview, channels, branches, payments_tab, context = st.tabs(["Overview", "Channels", "Branches", "Payments", "Context"])
+    with overview:
+        render_volume(frame)
+    with channels:
+        render_channels(frame)
+    with branches:
+        render_branches(frame)
+    with payments_tab:
+        payments = payment_frame(st.session_state["transaction_data"]["fact_payment_events"])
+        render_payments(frame, payments)
+    with context:
+        render_context(frame, source)
+
+
+def render_volume(frame: pd.DataFrame) -> None:
     st.subheader("Transaction volume")
     daily = frame.groupby("transaction_date").size().rename("Transactions").to_frame()
     daily.index = pd.to_datetime(daily.index)
@@ -204,11 +220,6 @@ def render_transactions() -> None:
     st.dataframe(pd.DataFrame({"Gold flag": ["Reversal", "Cross-border"],
                               "Unknown transactions": [int(frame.is_reversal.isna().sum()), int(frame.is_cross_border.isna().sum())]}), hide_index=True)
     st.caption("Missing calendar observations remain gaps. No all-currency amount or monetary performance headline is published.")
-    render_channels(frame)
-    render_branches(frame)
-    payments = payment_frame(st.session_state["transaction_data"]["fact_payment_events"])
-    render_payments(frame, payments)
-    render_context(frame, source)
 
 
 def render_channels(frame: pd.DataFrame) -> None:

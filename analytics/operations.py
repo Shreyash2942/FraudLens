@@ -148,7 +148,8 @@ def render_operations() -> None:
     st.title("Fraud operations")
     st.caption("FraudLens | synthetic portfolio | alert-created-date activity")
     st.write("Review recorded alert volumes and operational context. This is a read-only analysis workspace.")
-    if st.button("Load operational dashboard", type="primary"):
+    if st.button("Refresh Gold data" if "operations_frame" in st.session_state else "Load operational dashboard",
+                 key="operations_load", type="primary", help="Read current local Gold outputs. Filters and navigation reuse the loaded session data."):
         try:
             with st.spinner("Reading local Gold alert data..."):
                 connection = st.connection("fraudlens_gold", type=HiveGoldConnection)
@@ -189,6 +190,18 @@ def render_operations() -> None:
         return
     st.metric("Recorded alerts", f"{len(frame):,}", border=True)
     st.caption(f"{frame['alert_created_date'].min()} to {frame['alert_created_date'].max()} | one row per alert; current recorded classifications.")
+    overview, status, patterns, detail = st.tabs(["Overview", "Cases and SLA", "Patterns", "Alert context"])
+    with overview:
+        render_volume(frame)
+    with status:
+        render_status(frame)
+    with patterns:
+        render_patterns(frame)
+    with detail:
+        render_detail(frame, source)
+
+
+def render_volume(frame: pd.DataFrame) -> None:
     st.subheader("Alert volume")
     daily = frame.groupby("alert_created_date").size().rename("Alerts").to_frame()
     daily.index = pd.to_datetime(daily.index)
@@ -202,9 +215,6 @@ def render_operations() -> None:
     with right:
         st.markdown("**By queue**")
         st.bar_chart(counted(frame, "queue_code", "Queue"), x="Queue", y="Alerts", color="#2563EB", horizontal=True)
-    render_status(frame)
-    render_patterns(frame)
-    render_detail(frame, source)
 
 
 def render_status(frame: pd.DataFrame) -> None:
