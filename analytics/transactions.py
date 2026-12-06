@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 import pandas as pd
 import streamlit as st
 
+from analytics.filters import render_filters
 from analytics.gold import GoldConnectionError
 from analytics.streamlit_connection import HiveGoldConnection
 
@@ -172,18 +173,12 @@ def render_transactions() -> None:
     if source.empty:
         st.info("No observed transactions are available. This is not a measured zero-fraud result.")
         return
-    window = st.date_input("Transaction date range", (source.transaction_date.min(), source.transaction_date.max()),
-                           min_value=source.transaction_date.min(), max_value=source.transaction_date.max(), key="transaction_dates")
+    window, selections = render_filters(source, "transaction_date", "transaction", "transaction_dates",
+                                         "Transaction date range", FILTERS,
+                                         "All controls select transactions. Payment panels use distinct instructions linked to that same transaction population.")
     if len(window) != 2:
         st.info("Choose both dates to apply the reporting window.")
         return
-    selections = {}
-    with st.expander("Transaction filters"):
-        st.caption("All controls select transactions. Payment panels use distinct instructions linked to that same transaction population.")
-        left, right = st.columns(2)
-        for index, (column, label) in enumerate(FILTERS.items()):
-            with (left if index % 2 == 0 else right):
-                selections[column] = st.multiselect(label, sorted(source[column].unique()), key="transaction_filter_" + column)
     frame = filtered(source, window[0], window[1], selections)
     st.caption(f"Showing {len(frame):,} of {len(source):,} transactions | loaded {st.session_state['transaction_loaded_at']} | inclusive transaction dates.")
     if frame.empty:

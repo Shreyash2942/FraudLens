@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 import pandas as pd
 import streamlit as st
 
+from analytics.filters import render_filters
 from analytics.gold import GoldConnectionError
 from analytics.streamlit_connection import HiveGoldConnection
 
@@ -87,7 +88,8 @@ def pattern_matrix(frame: pd.DataFrame) -> pd.DataFrame:
 
 FILTERS = {"alert_severity": "Severity", "alert_status": "Alert status", "queue_code": "Queue",
            "business_unit_label": "Owning business unit", "analyst_team_label": "Owning analyst team",
-           "region_label": "Owning business-unit region"}
+           "region_label": "Owning business-unit region", "signal_type_code": "Signal type", "risk_level": "Recorded risk level",
+           "alert_type_code": "Alert type", "alert_source_code": "Alert source"}
 
 
 def operations_frame(data: dict) -> pd.DataFrame:
@@ -127,7 +129,7 @@ def operations_frame(data: dict) -> pd.DataFrame:
             frame = frame.drop(columns=["_lookup_name", "_lookup_found"])
         if len(frame) != initial or frame["fraud_alert_id"].duplicated().any():
             raise ValueError("Lookup changed alert grain")
-        for column in ("alert_severity", "alert_status", "queue_code"):
+        for column in ("alert_severity", "alert_status", "queue_code", "signal_type_code", "risk_level", "alert_type_code", "alert_source_code"):
             frame[column] = frame[column].map(lambda value: value if pd.notna(value) and str(value).strip() else "(Unknown)")
         return frame
     except (ValueError, KeyError, TypeError):
@@ -170,19 +172,12 @@ def render_operations() -> None:
         st.info("No observed alert rows are available. This is not a measured zero-fraud result.")
         return
     source = frame
-    dates = st.date_input("Alert-created date range", (frame["alert_created_date"].min(), frame["alert_created_date"].max()),
-                          min_value=frame["alert_created_date"].min(), max_value=frame["alert_created_date"].max(),
-                          key="operations_date_range")
+    dates, selections = render_filters(source, "alert_created_date", "operations", "operations_date_range",
+                                        "Alert-created date range", FILTERS,
+                                        "Empty selections include all recorded values. Region follows the owning business unit; it is not transaction origin or customer residency.")
     if len(dates) != 2:
         st.info("Select a start and end date to apply the reporting window.")
         return
-    selections = {}
-    with st.expander("Operational filters"):
-        st.caption("Empty selections include all recorded values. Region follows the owning business unit; it is not transaction origin or customer residency.")
-        left, right = st.columns(2)
-        for index, (column, label) in enumerate(FILTERS.items()):
-            with (left if index % 2 == 0 else right):
-                selections[column] = st.multiselect(label, sorted(frame[column].unique()), key="operations_filter_" + column)
     frame = filtered_alerts(frame, dates[0], dates[1], selections)
     st.caption(f"Showing {len(frame):,} of {len(source):,} loaded alerts | loaded {st.session_state['operations_loaded_at']} | filters apply to every view below.")
     if frame.empty:

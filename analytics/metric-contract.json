@@ -72,7 +72,11 @@
         "queue_code",
         "business_unit_label",
         "analyst_team_label",
-        "region_label"
+        "region_label",
+        "signal_type_code",
+        "risk_level",
+        "alert_type_code",
+        "alert_source_code"
       ],
       "region_role": "owning_business_unit_region",
       "metrics": [

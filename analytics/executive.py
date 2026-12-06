@@ -106,9 +106,13 @@ def select_period(data: dict, key: str) -> tuple[dict, list[dict]]:
     return periods[key], [row for row in data["daily"] if key == "ALL" or str(row["metric_date"])[:7] == key]
 
 
+def reset_period() -> None:
+    st.session_state["executive_period"] = "ALL"
+
+
 def render_executive() -> None:
     st.title("Executive overview")
-    st.caption("FraudLens · synthetic portfolio · global Gold activity")
+    st.caption("FraudLens Â· synthetic portfolio Â· global Gold activity")
     st.write("Monitor transaction and fraud-alert activity using governed warehouse KPIs.")
     if st.button("Refresh Gold data" if "executive_data" in st.session_state else "Load Gold dashboard",
                  key="executive_load", type="primary", help="Read current local Gold outputs. Filters and navigation reuse the loaded session data."):
@@ -116,6 +120,7 @@ def render_executive() -> None:
             with st.spinner("Reading local Gold outputs; cold Hive queries can take a minute."):
                 connection = st.connection("fraudlens_gold", type=HiveGoldConnection)
                 data = executive_records(connection.executive_data())
+            st.session_state.pop("executive_period", None)
             st.session_state["executive_data"] = data
             st.session_state["executive_loaded_at"] = datetime.now(timezone.utc).isoformat()
         except (GoldConnectionError, ExecutiveDataError):
@@ -129,19 +134,20 @@ def render_executive() -> None:
         st.info("No observed daily KPI rows are available. This is not a measured zero-fraud result.")
         return
     periods = {p["period_key"]: p for p in data["periods"]}
+    st.button("All observed dates", key="executive_reset", on_click=reset_period)
     key = st.selectbox("Reporting period", ["ALL"] + sorted(k for k in periods if k != "ALL"),
-                       format_func=lambda value: "All observed dates" if value == "ALL" else value)
+                       format_func=lambda value: "All observed dates" if value == "ALL" else value, key="executive_period")
     period, rows = select_period(data, key)
     value = f"{period['alert_rate_pct']:,.2f}%" if period["total_transactions"] else "Not applicable"
     columns = st.columns(4)
     columns[0].metric("Fraud-alert activity rate", value, border=True,
-                      help="Gold alert count / transaction count × 100. Activity proxy, not confirmed fraud incidence; may exceed 100%.")
+                      help="Gold alert count / transaction count Ã— 100. Activity proxy, not confirmed fraud incidence; may exceed 100%.")
     columns[1].metric("Transactions", f"{period['total_transactions']:,}", border=True)
     columns[2].metric("Fraud alerts", f"{period['total_fraud_alerts']:,}", border=True)
     columns[3].metric("High-severity alerts", f"{period['high_severity_alert_count']:,}", border=True,
                       help="HIGH or CRITICAL severity, using recorded Gold classifications.")
-    st.caption(f"{period['period_start']} to {period['period_end']} · {period['observed_days']} observed days · global activity; no matched cohort implied.")
-    st.caption(f"Loaded {st.session_state['executive_loaded_at']} · latest activity date {data['daily'][-1]['metric_date']}. Refresh is manual; build time is not source freshness.")
+    st.caption(f"{period['period_start']} to {period['period_end']} Â· {period['observed_days']} observed days Â· global activity; no matched cohort implied.")
+    st.caption(f"Loaded {st.session_state['executive_loaded_at']} Â· latest activity date {data['daily'][-1]['metric_date']}. Refresh is manual; build time is not source freshness.")
     render_trends(rows)
     st.subheader("Alert activity rate")
     rates = trend_frame(rows)[["alert_rate_pct"]]
