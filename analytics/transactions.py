@@ -211,7 +211,7 @@ def render_volume(frame: pd.DataFrame) -> None:
     st.bar_chart(daily, y="Transactions", color="#2563EB", height=220)
     for column, title in (("transaction_status", "Recorded transaction status"), ("payment_rail_code", "Payment rail")):
         st.markdown(f"**{title}**")
-        st.bar_chart(counts(frame, column), x=column, y="Transactions", horizontal=True, color="#2563EB")
+        st.bar_chart(counts(frame, column).rename(columns={column: title.split(":")[0]}), x=title.split(":")[0], y="Transactions", horizontal=True, color="#2563EB")
     st.dataframe(pd.DataFrame({"Gold flag": ["Reversal", "Cross-border"],
                               "Unknown transactions": [int(frame.is_reversal.isna().sum()), int(frame.is_cross_border.isna().sum())]}), hide_index=True)
     st.caption("Missing calendar observations remain gaps. No all-currency amount or monetary performance headline is published.")
@@ -226,7 +226,7 @@ def render_channels(frame: pd.DataFrame) -> None:
     for column, title in (("channel_code", "Channel: transaction counts"), ("operating_system_code", "Operating system: transaction counts"),
                            ("device_status", "Recorded device status"), ("device_risk_band", "Recorded device risk band")):
         st.markdown(f"**{title}**")
-        st.bar_chart(counts(frame, column), x=column, y="Transactions", horizontal=True, color="#7C3AED")
+        st.bar_chart(counts(frame, column).rename(columns={column: title.split(":")[0]}), x=title.split(":")[0], y="Transactions", horizontal=True, color="#7C3AED")
     st.caption(f"{int((~frame.channel_matched).sum()):,} transactions lack a matched channel event. Unknown categories remain included; counts are transactions, not device inventory, confirmed fraud or model accuracy.")
 
 
@@ -240,8 +240,10 @@ def branch_activity(frame: pd.DataFrame) -> pd.DataFrame:
 def render_branches(frame: pd.DataFrame) -> None:
     st.subheader("Recorded branch activity")
     st.caption("Channel event -> branch -> region. These are activity counts, not profitability, fraud performance or customer geography.")
-    st.bar_chart(counts(frame, "branch_label"), x="branch_label", y="Transactions", horizontal=True, color="#2563EB")
-    st.dataframe(branch_activity(frame), hide_index=True, width="stretch")
+    st.bar_chart(counts(frame, "branch_label").rename(columns={"branch_label": "Recorded branch"}), x="Recorded branch", y="Transactions", horizontal=True, color="#2563EB")
+    st.dataframe(branch_activity(frame), hide_index=True, width="stretch",
+                 column_config={"branch_label": "Recorded branch", "origin_region": "Branch-origin region",
+                                "Reversal_flags_true": "Reversal flag true", "Cross_border_flags_true": "Cross-border flag true"})
     st.caption("Transactions with no recorded branch or unmatched lookup remain in totals. Origin comes only from the recorded channel branch; there is no customer-residency fallback.")
 
 
@@ -259,7 +261,7 @@ def render_payments(frame: pd.DataFrame, payments: pd.DataFrame) -> None:
     if selected.empty:
         st.info("No payment-event rows match these transaction instruction references. Missing context is not measured zero risk.")
         return
-    st.bar_chart(counts(selected, "instruction_status", "Payments"), x="instruction_status", y="Payments", horizontal=True, color="#2563EB")
+    st.bar_chart(counts(selected, "instruction_status", "Payments").rename(columns={"instruction_status": "Instruction status"}), x="Instruction status", y="Payments", horizontal=True, color="#2563EB")
     daily = selected.groupby("payment_event_date").size().rename("Payments").to_frame()
     daily.index = pd.to_datetime(daily.index)
     daily = daily.reindex(pd.date_range(daily.index.min(), daily.index.max(), name="Payment event date"))

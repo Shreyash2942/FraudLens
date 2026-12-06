@@ -112,7 +112,7 @@ def reset_period() -> None:
 
 def render_executive() -> None:
     st.title("Executive overview")
-    st.caption("FraudLens Â· synthetic portfolio Â· global Gold activity")
+    st.caption("FraudLens | synthetic portfolio | global Gold activity")
     st.write("Monitor transaction and fraud-alert activity using governed warehouse KPIs.")
     if st.button("Refresh Gold data" if "executive_data" in st.session_state else "Load Gold dashboard",
                  key="executive_load", type="primary", help="Read current local Gold outputs. Filters and navigation reuse the loaded session data."):
@@ -141,25 +141,28 @@ def render_executive() -> None:
     value = f"{period['alert_rate_pct']:,.2f}%" if period["total_transactions"] else "Not applicable"
     columns = st.columns(4)
     columns[0].metric("Fraud-alert activity rate", value, border=True,
-                      help="Gold alert count / transaction count Ã— 100. Activity proxy, not confirmed fraud incidence; may exceed 100%.")
+                      help="Gold alert count / transaction count x 100. Activity proxy, not confirmed fraud incidence; may exceed 100%.")
     columns[1].metric("Transactions", f"{period['total_transactions']:,}", border=True)
     columns[2].metric("Fraud alerts", f"{period['total_fraud_alerts']:,}", border=True)
     columns[3].metric("High-severity alerts", f"{period['high_severity_alert_count']:,}", border=True,
                       help="HIGH or CRITICAL severity, using recorded Gold classifications.")
-    st.caption(f"{period['period_start']} to {period['period_end']} Â· {period['observed_days']} observed days Â· global activity; no matched cohort implied.")
-    st.caption(f"Loaded {st.session_state['executive_loaded_at']} Â· latest activity date {data['daily'][-1]['metric_date']}. Refresh is manual; build time is not source freshness.")
+    st.caption(f"{period['period_start']} to {period['period_end']} | {period['observed_days']} observed days | global activity; no matched cohort implied.")
+    st.caption(f"Loaded {st.session_state['executive_loaded_at']} | latest activity date {data['daily'][-1]['metric_date']}. Refresh is manual; build time is not source freshness.")
+    with st.container(border=True):
+        snapshot = data["snapshot"][0]
+        st.subheader("Whole-build portfolio context")
+        st.caption(f"Snapshot built {snapshot['snapshot_at_utc']} UTC. Independent of the reporting-period selection; recorded statuses are not historical as-of backlog.")
+        left, right = st.columns(2)
+        left.metric("High-risk payment events", f"{snapshot['high_risk_payment_event_count']:,}", border=True)
+        right.metric("Open alerts", f"{snapshot['open_alert_count']:,}", border=True)
+    st.divider()
+    st.subheader("Period trends")
     render_trends(rows)
     st.subheader("Alert activity rate")
     rates = trend_frame(rows)[["alert_rate_pct"]]
     rates.loc[pd.to_datetime([r["metric_date"] for r in rows if not r["total_transactions"]]), "alert_rate_pct"] = float("nan")
     st.line_chart(rates, y="alert_rate_pct", y_label="Activity rate (%)", color="#7C3AED", height=180)
     st.caption("Daily Gold ratios; zero-transaction days have no applicable rate. Period rate uses aggregated Gold counts, never an average of this line.")
-    snapshot = data["snapshot"][0]
-    st.subheader("Whole-build portfolio context")
-    st.caption(f"Snapshot built {snapshot['snapshot_at_utc']} UTC. Independent of the reporting-period selection; recorded statuses are not historical as-of backlog.")
-    left, right = st.columns(2)
-    left.metric("High-risk payment events", f"{snapshot['high_risk_payment_event_count']:,}", border=True)
-    right.metric("Open alerts", f"{snapshot['open_alert_count']:,}", border=True)
     with st.expander("Definitions and coverage"):
         st.write("Fraud alerts are recorded alerts, not confirmed fraud cases. Activity rate divides alert count by transaction count and may exceed 100%. A zero transaction denominator is shown as not applicable.")
         st.write("Only date periods apply to the daily cards and charts. The portfolio snapshot covers the entire build. No channel, team, region or currency filters apply to these global aggregates.")

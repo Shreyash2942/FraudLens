@@ -183,7 +183,13 @@ def render_operations() -> None:
     if frame.empty:
         st.info("No alerts match these filters. Clear selections or widen the date range; this is not a portfolio-wide zero-fraud result.")
         return
-    st.metric("Recorded alerts", f"{len(frame):,}", border=True)
+    cases = case_frame(frame)
+    first, second, third, fourth = st.columns(4)
+    first.metric("Recorded alerts", f"{len(frame):,}", border=True)
+    second.metric("Linked cases (distinct)", f"{len(cases):,}", border=True)
+    third.metric("Alerts without linked case", f"{frame['fraud_case_id'].isna().sum():,}", border=True)
+    fourth.metric("Cases with closure timestamp", f"{cases['case_closed_at'].notna().sum():,}", border=True)
+    st.caption("Case and timestamp counts describe record coverage. A CLOSED label does not establish a timed resolution or confirmed fraud outcome.")
     st.caption(f"{frame['alert_created_date'].min()} to {frame['alert_created_date'].max()} | one row per alert; current recorded classifications.")
     overview, status, patterns, detail = st.tabs(["Overview", "Cases and SLA", "Patterns", "Alert context"])
     with overview:
@@ -217,10 +223,6 @@ def render_status(frame: pd.DataFrame) -> None:
     st.caption("Current recorded states within the selected alert-created-date population; not historical backlog or confirmed outcomes.")
     st.bar_chart(counted(frame, "alert_status", "Alert status"), x="Alert status", y="Alerts", color="#2563EB", horizontal=True)
     cases = case_frame(frame)
-    first, second, third = st.columns(3)
-    first.metric("Linked cases (distinct)", f"{len(cases):,}", border=True)
-    second.metric("Alerts without linked case", f"{frame['fraud_case_id'].isna().sum():,}", border=True)
-    third.metric("Cases with closure timestamp", f"{cases['case_closed_at'].notna().sum():,}", border=True)
     if cases.empty:
         st.info("No linked case context is available for these alerts. Resolution outcomes cannot be inferred.")
     else:
