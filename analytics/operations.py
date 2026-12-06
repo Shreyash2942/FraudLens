@@ -161,6 +161,7 @@ def render_operations() -> None:
                     del st.session_state[key]
             st.session_state["operations_frame"] = frame
             st.session_state["operations_loaded_at"] = datetime.now(timezone.utc).isoformat()
+            st.rerun()
         except (GoldConnectionError, OperationsDataError):
             st.session_state.pop("operations_frame", None)
             st.error("Operational Gold data is unavailable or invalid. Check the source and refresh again.")

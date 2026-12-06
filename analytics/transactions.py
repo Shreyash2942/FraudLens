@@ -156,15 +156,17 @@ def render_transactions() -> None:
             with st.spinner("Reading local Gold transaction data..."):
                 data = st.connection("fraudlens_gold", type=HiveGoldConnection).transactions_data()
                 frame = transaction_frame(data)
+                payments = payment_frame(data["fact_payment_events"])
             for key in list(st.session_state):
                 if key.startswith("transaction_filter_") or key == "transaction_dates":
                     del st.session_state[key]
             st.session_state["transaction_frame"] = frame
-            st.session_state["transaction_data"] = data
+            st.session_state["transaction_payments"] = payments
             st.session_state["transaction_loaded_at"] = datetime.now(timezone.utc).isoformat()
+            st.rerun()
         except (GoldConnectionError, TransactionDataError):
             st.session_state.pop("transaction_frame", None)
-            st.session_state.pop("transaction_data", None)
+            st.session_state.pop("transaction_payments", None)
             st.error("Transaction Gold data is unavailable or invalid. Check source coverage and refresh.")
     source = st.session_state.get("transaction_frame")
     if source is None:
@@ -197,7 +199,7 @@ def render_transactions() -> None:
     with branches:
         render_branches(frame)
     with payments_tab:
-        payments = payment_frame(st.session_state["transaction_data"]["fact_payment_events"])
+        payments = st.session_state["transaction_payments"]
         render_payments(frame, payments)
     with context:
         render_context(frame, source)

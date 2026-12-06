@@ -14,7 +14,7 @@ The [Gold mapping](../../analytics/gold-model-mapping.md) records actual dbt ali
 | P1 | #95 | [Executive overview](../../analytics/executive-dashboard.md): live activity cards, daily trends, governed ALL/month ratios and separate whole-build context. |
 | P1 | #96 | [Fraud operations](../../analytics/operations-dashboard.md): live alert volume, recorded status/case coverage, source patterns, validated ownership/date filters and bounded detail. |
 | P1 | #97 | [Transaction/channel analysis](../../analytics/transactions-dashboard.md): transaction volume, device/channel context, branch-origin activity and distinct linked-payment insights. |
-| P1 | #99 | Usability, filtering, drill-through and measured demo performance. |
+| P1 | #99 | [Usability and performance](../../analytics/usability-performance.md): focused tabs, source-population controls, readable coverage and measured local responsiveness. |
 | P1 | #100 | Analytics connection/usage/refresh/provenance documentation and portfolio handoff. |
 
 Issue #93 identifies gates; it does not silently amend KPI SQL or tests. #98 may begin before dependent panels are published, despite its later issue number. Parent #92 remains open until actual access, dashboards, reconciliation, usability and documentation evidence exist. The separate Phase 8 documentation PR #129 is not merged by this phase's scope work.
@@ -28,3 +28,5 @@ Issue #96 reads existing Gold facts and unique ownership dimensions without ware
 Issue #97 retains transaction grain across channel/device/branch/region lookups and counts payment measures once per linked instruction. Device profiles are recorded context, branch origin has no customer-residency fallback, and missing payment context stays explicit. No monetary headline, new fraud definition or full source-freshness claim is added. Parent #92 and #98-#100 remain open.
 
 Issue #98 qualifies the currently published synthetic local views under the [metric contract](../../analytics/metric-contract.json). Unsupported monetary, confirmed-outcome, event-time and production freshness claims remain explicitly blocked, requiring new source contracts before expansion. Four warehouse tests, stable-data-window proof, 89 observed filter scenarios, source-key/dimension checks and policy tests supply the scoped evidence. Parent #92 and #99-#100 remain open. Earlier #98 gate references describe the pre-qualification design state.
+
+Issue #99 refines workspace navigation, source-population controls, visual hierarchy and local performance. Its [qualification guide](../../analytics/usability-performance.md) defines bounded review targets, reproducible checks and current evidence. Earlier pending #99 references describe historical delivery state. Parent #92 and final usage/handoff documentation #100 remain open.

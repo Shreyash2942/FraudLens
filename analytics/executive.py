@@ -123,6 +123,7 @@ def render_executive() -> None:
             st.session_state.pop("executive_period", None)
             st.session_state["executive_data"] = data
             st.session_state["executive_loaded_at"] = datetime.now(timezone.utc).isoformat()
+            st.rerun()
         except (GoldConnectionError, ExecutiveDataError):
             st.session_state.pop("executive_data", None)
             st.error("Executive Gold data is unavailable or invalid. Check the KPI build and refresh again.")

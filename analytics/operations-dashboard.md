@@ -16,7 +16,7 @@ All classifications come from `gold.gold_fact_fraud_alerts`. The presentation pe
 
 ## Filters, grain and unknown ownership
 
-The default is complete loaded coverage. Choose an inclusive alert-created-date range, then optionally severity, alert status, queue, owning business unit, owning analyst team and owning business-unit region. Empty multiselects include all values. The same filtered alert population feeds every chart, case view and detail panel. Case counts describe distinct cases linked to selected alerts, not all cases in the platform or cases opened during the chosen dates.
+The default is complete loaded coverage. Choose an inclusive alert-created-date range, then optionally severity, alert status, queue, owning business unit, owning analyst team and owning business-unit region, plus recorded signal type, risk level, alert type and alert source. Empty multiselects include all values. The same filtered alert population feeds every chart, case view and detail panel. Case counts describe distinct cases linked to selected alerts, not all cases in the platform or cases opened during the chosen dates.
 
 Filters use existing Gold dimensions through unique keys:
 
@@ -50,3 +50,7 @@ See the [sanitized delivery evidence](evidence/issue-96-operations-dashboard.jso
 ## Published metric qualification (#98)
 
 See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.
+
+## Current usability review (#99)
+
+The [usability and performance guide](usability-performance.md) supersedes earlier pending #99 references for the supported local slice. Named tabs, clearer headline coverage, page-local population controls and measured browser/load behavior are qualified there. Existing monetary/outcome/freshness publication limits remain; final usage/handoff documentation stays #100.
