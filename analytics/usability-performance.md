@@ -1,5 +1,7 @@
 # Dashboard usability and local performance
 
+For current setup, workspace navigation, filters, detail limits and refresh instructions, start with the [dashboard guide](dashboard-guide.md) and [published metric reference](metric-reference.md). This page retains its dated implementation/evidence context; earlier pending #98-#100 references describe that delivery stage. Current documentation is delivered in draft PR #130; parent #92 remains under owner review.
+
 Issue [#99](https://github.com/Shreyash2942/FraudLens/issues/99) refines the three published synthetic portfolio workspaces. The [KPI publication contract](kpi-alignment.md) remains authoritative: these changes add navigation and source-population controls, not new ratios, fraud definitions, currency conversion or outcome claims.
 
 ## Demonstration flow
@@ -48,4 +50,4 @@ The benchmark performs one bounded live read per workspace bundle, validates the
 
 For the browser review, use a new Chromium session, record the time through stable metric rendering, and exercise period selection, OPEN alert selection, recorded risk selection, reversal flags, both date shortcuts, reset, every tab and explicit refresh. Check executive snapshot isolation, cross-page independence and unchanged default totals after reset/refresh. Review desktop 1440px and mobile 390px widths, including all tabs, for page overflow and visible exceptions. Keep screenshots and browser diagnostics local; publish aggregate results and source fingerprints only. Refresh the running Streamlit process after source updates so the review uses current imported modules.
 
-All work reuses the existing Docker Hive container. No paid resource, additional container, warehouse source write, external publishing or production activation is part of this qualification. Financial/outcome/freshness limitations from #98 remain in force. Parent #92 and final usage/handoff documentation #100 remain open.
+All work reuses the existing Docker Hive container. No paid resource, additional container, warehouse source write, external publishing or production activation is part of this qualification. Financial/outcome/freshness limitations from #98 remain in force. Parent #92 remains open for review; the [dashboard guide](dashboard-guide.md) provides the completed #100 usage documentation.

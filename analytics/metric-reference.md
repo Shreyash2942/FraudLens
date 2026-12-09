@@ -56,6 +56,19 @@ Payment status and daily payment charts use the same distinct instruction popula
 
 Transaction region follows `channel_event_id -> branch_id -> region_id`, using channel-event, branch and region dimensions. It is **branch-origin region**, without customer-geography fallback. Recorded device attributes are joined by `device_id`. Unknown, unmapped and no-recorded-branch populations remain in totals.
 
+## Supporting lookup lineage
+
+| Governed dimension | Physical alias and lookup key | Published role |
+| --- | --- | --- |
+| [dim_channel](../dbt/models/gold/dimensions/dim_channel.sql) | `gold_dim_channel`, `channel_event_id` | Recorded transaction channel and branch reference; channel code alone is not the join key. |
+| [dim_device](../dbt/models/gold/dimensions/dim_device.sql) | `gold_dim_device`, `device_id` | Recorded operating system, device status and risk band; not qualified event-time history. |
+| [dim_branch](../dbt/models/gold/dimensions/dim_branch.sql) | `gold_dim_branch`, `branch_id` | Recorded channel branch and its region reference. |
+| [dim_region](../dbt/models/gold/dimensions/dim_region.sql) | `gold_dim_region`, `region_id` | Branch-origin region on Transactions; owning-business-unit region on Operations. These roles are separate. |
+| [dim_business_unit](../dbt/models/gold/dimensions/dim_business_unit.sql) | `gold_dim_business_unit`, `business_unit_id` | Recorded Operations owning business unit and its region reference. |
+| [dim_analyst_team](../dbt/models/gold/dimensions/dim_analyst_team.sql) | `gold_dim_analyst_team`, `analyst_team_id` | Recorded Operations owning analyst team; team geography does not replace business-unit geography. |
+
+Each lookup is checked for unique/non-null keys and preserves its source fact population. The registry and exposure dependencies identify the selected columns/models; no customer/account lookup or implicit ownership/geography substitution is added by this documentation.
+
 ## Publication and verification boundaries
 
 Monetary/FX/profitability headlines require a qualified currency/cohort contract; mixed-currency aggregates do not acquire a common currency. Confirmed outcomes, resolution duration, live-overdue SLA and effective-dated device/organization history require additional governed source contracts. Build/load timestamps do not certify pipeline freshness. The connection inspector's bounded raw samples are diagnostics, not approved business KPIs.

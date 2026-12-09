@@ -1,5 +1,7 @@
 # Dashboard KPI alignment and publication contract
 
+For current setup, workspace navigation, filters, detail limits and refresh instructions, start with the [dashboard guide](dashboard-guide.md) and [published metric reference](metric-reference.md). This page retains its dated implementation/evidence context; earlier pending #98-#100 references describe that delivery stage. Current documentation is delivered in draft PR #130; parent #92 remains under owner review.
+
 Issue [#98](https://github.com/Shreyash2942/FraudLens/issues/98) qualifies the **published synthetic local dashboard slice**. The [metric contract](metric-contract.json) binds all three workspaces to dbt Gold models, selected fields, permitted presentation operations, date/filter grain and dimension roles. This is point-in-time portfolio evidence, not production acceptance, a full upstream rebuild or a freshness SLA.
 
 ## Metric ownership and reconciliation
@@ -37,7 +39,7 @@ These are reviewed publication decisions, not unfinished claims hidden behind cl
 | Event-time device/organization attribution | **Blocked.** Current/recorded unique dimensions are not qualified effective-dated histories. |
 | Production source freshness/SLA or full current-source execution | **Unqualified.** Legacy physical facts lack some current audit fields. Load/build metadata and these tests do not certify a rebuilt upstream pipeline. |
 
-These features require new governed source contracts and evidence before publication. Closing #98 qualifies the existing supported views and enforces the boundaries; it does not enable the blocked features. #99 covers broader usability/performance, and #100 covers final portfolio handoff. Parent #92 remains open.
+These features require new governed source contracts and evidence before publication. Closing #98 qualifies the existing supported views and enforces the boundaries; it does not enable the blocked features. The [usability guide](usability-performance.md) records #99, and the [dashboard guide](dashboard-guide.md) provides #100 usage documentation. Parent #92 remains open for review.
 
 ## Reproduce a complete local qualification
 

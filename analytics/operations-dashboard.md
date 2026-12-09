@@ -1,5 +1,7 @@
 # Fraud operations dashboard
 
+For current setup, workspace navigation, filters, detail limits and refresh instructions, start with the [dashboard guide](dashboard-guide.md) and [published metric reference](metric-reference.md). This page retains its dated implementation/evidence context; earlier pending #98-#100 references describe that delivery stage. Current documentation is delivered in draft PR #130; parent #92 remains under owner review.
+
 Issue [#96](https://github.com/Shreyash2942/FraudLens/issues/96) implements the operations page for reporting questions Q04/Q05 and recorded suspicious-pattern review. Start the [local client](connection-guide.md), open `http://127.0.0.1:8501`, select **Fraud operations**, then **Load operational dashboard**. The portfolio uses the existing Docker Hive container and synthetic Gold data; no paid resources, additional containers or warehouse writes are required.
 
 ## Views and operational use
@@ -49,8 +51,8 @@ See the [sanitized delivery evidence](evidence/issue-96-operations-dashboard.jso
 
 ## Published metric qualification (#98)
 
-See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. The [usability guide](usability-performance.md) and [dashboard guide](dashboard-guide.md) provide the subsequent review and documentation.
 
 ## Current usability review (#99)
 
-The [usability and performance guide](usability-performance.md) supersedes earlier pending #99 references for the supported local slice. Named tabs, clearer headline coverage, page-local population controls and measured browser/load behavior are qualified there. Existing monetary/outcome/freshness publication limits remain; final usage/handoff documentation stays #100.
+The [usability and performance guide](usability-performance.md) supersedes earlier pending #99 references for the supported local slice. Named tabs, clearer headline coverage, page-local population controls and measured browser/load behavior are qualified there. Existing monetary/outcome/freshness publication limits remain; the [dashboard guide](dashboard-guide.md) provides the completed #100 usage documentation.

@@ -1,5 +1,7 @@
 # Local Gold BI connection
 
+For current setup, workspace navigation, filters, detail limits and refresh instructions, start with the [dashboard guide](dashboard-guide.md) and [published metric reference](metric-reference.md). This page retains its dated implementation/evidence context; earlier pending #98-#100 references describe that delivery stage. Current documentation is delivered in draft PR #130; parent #92 remains under owner review.
+
 Issue [#94](https://github.com/Shreyash2942/FraudLens/issues/94), Phase 9. The client is local Streamlit with a custom Hive connection and fixed read operations. It connects directly to the existing `fraudlens` Docker HiveServer2; no Snowflake account, paid connector, new container or cloud service is provisioned.
 
 ## Setup and transport
@@ -21,7 +23,7 @@ The project config binds the app only to `127.0.0.1:8501`, enables CORS/XSRF pro
 
 Schema is fixed to `gold`. The live runtime uses Hive `auth=NONE`, which is SASL PLAIN username-only transport; `NOSASL` is a different transport and failed against this service. This sandbox does not provide production authentication/RBAC. Read-only here means the application only generates reviewed `SELECT`/metadata operations and exposes no arbitrary SQL, write operation or connection URL. It is not a claim of server-enforced SELECT-only credentials or of security isolation from other direct Hive clients.
 
-The connection facade caches configuration only. Each read opens and closes its own Hive session, with bounded socket/query timeouts and cancellation on a query deadline. Results are not indefinitely cached; a successful ping alone does not prove data visibility or dashboard correctness. Exception detail is suppressed instead of being copied into public logs.
+The connection facade caches configuration only. Each read opens and closes its own Hive session, with bounded socket/query timeouts and cancellation on a query deadline. Dashboard results remain in page-local session state until explicit refresh or session loss; the facade adds no cross-user result cache. A successful ping alone does not prove data visibility or dashboard correctness. Exception detail is suppressed instead of being copied into public logs.
 
 ## Implementation references
 
@@ -32,7 +34,7 @@ The connection facade caches configuration only. Each read opens and closes its 
 
 ## Curated models
 
-[`gold-models.json`](gold-models.json) selects four facts and six conformed dimensions for the first connection slice. Keys and permitted sample columns follow [the source mapping](gold-model-mapping.md). Customer/account/card/device/merchant tables and raw session/IP fields are not exposed by this client. Sample requests are bounded to 100 rows (the UI uses five); table/column identifiers come only from the reviewed registry. Metadata, samples and grain counts are fixed SQL templates, never user-supplied SQL.
+[`gold-models.json`](gold-models.json) now registers 14 curated models: the original ten required connection models (four facts and six dimensions), three KPI dependencies and the device dimension. The latter four are optional for inspector visibility, but each dashboard requires all its own dependencies. Keys and permitted sample columns follow [the source mapping](gold-model-mapping.md). Selected device-profile fields are exposed for the transaction page and inspector; raw customer/account/card/merchant tables and session/IP fields remain excluded. Sample requests are bounded to 100 rows (the UI uses five); table/column identifiers come only from the reviewed registry. Metadata, samples and grain counts are fixed SQL templates, never user-supplied SQL.
 
 Both canonical KPI nodes and the executive period model are registered as optional connection dependencies so their absence is explicit. They are required to render the executive dashboard. Initial live metadata showed 18 Gold objects, including a dbt temporary table which is **not** selected; the two KPI tables were absent. Do not invent the missing metrics in Streamlit or call their dashboards ready. Current physical tables also do not prove an exact current-source build: selected-column compatibility is checked explicitly and source/build reconciliation remains #98.
 
@@ -76,4 +78,4 @@ The [transaction dashboard](transactions-dashboard.md) adds fixed bounded reads 
 
 ## Published metric qualification (#98)
 
-See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. #99/#100 retain broader usability and final handoff work.
+See the [KPI alignment contract and evidence](kpi-alignment.md) for the current published-slice qualification and explicit blocked-feature decisions. Earlier #98 gate references in this document describe the pre-qualification scope. Financial/outcome/duration/event-time/freshness features remain unavailable until new governed contracts and evidence exist; their absence is not a completed production capability. The [usability guide](usability-performance.md) and [dashboard guide](dashboard-guide.md) provide the subsequent review and documentation.
