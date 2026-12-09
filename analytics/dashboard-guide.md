@@ -59,6 +59,30 @@ Each workspace loads only after its explicit action. Switching pages reuses that
 
 Refresh is a read of existing Gold output, not a generator run, ingestion run or dbt build. If an owner intentionally rebuilds the derived KPI models, use the [executive build instructions](executive-dashboard.md) and [alignment procedure](kpi-alignment.md), then refresh. Those build commands write selected derived tables; they are not part of an ordinary read-only walkthrough. No rebuild, infrastructure change or runtime restart is required to read this documentation.
 
+## Filtering, reset and detail views
+
+| Workspace | Date control | Category controls and effect |
+| --- | --- | --- |
+| Executive overview | **Reporting period** selects an existing Gold `ALL` or calendar-month row; **All observed dates** restores ALL. | No channel, organization, region, currency or batch slicer applies to these global aggregates. Whole-build context ignores the period selection. |
+| Fraud operations | **Alert-created date range**, inclusive. | Severity, Alert status, Queue, Owning business unit, Owning analyst team, Owning business-unit region, Signal type, Recorded risk level, Alert type and Alert source. All tabs select alerts; case views deduplicate their linked cases. |
+| Transaction and channel analysis | **Transaction date range**, inclusive. | Transaction status, Payment rail, Channel, Device operating system, Recorded device status, Recorded device risk band, Recorded channel branch, Branch-origin region, Reversal flag and Cross-border flag. All tabs select transactions; payment panels select distinct matching instruction rows. |
+
+On the two detail pages, open **Operational filters** or **Transaction filters** to choose categories. Empty selections include every recorded value. Multiple values within one control mean **either** value; different controls and the date range apply **together**. Available options come from the full loaded page population, so they do not disappear as other controls narrow the selection. Contradictory choices can validly produce **No matches**. Unknown/unmapped categories stay selectable; they do not silently become known values.
+
+**Last 7 days** and **Last 30 days** set an inclusive calendar window ending on that page's latest loaded activity date, not today's date. For example, a latest loaded date of March 1, 2026 gives February 23 through March 1 for Last 7 days, limited by the earliest loaded date. This selects observed rows in that window; it does not fill missing dates or switch to a rolling business-day measure. Choose both endpoints when entering a custom date range; incomplete ranges prompt for completion before charts render.
+
+**Reset filters** restores the page's full loaded date coverage and clears its category selections. It does not query Hive, refresh source data or reset another workspace's loaded population. A successful **Refresh Gold data** reads new source outputs and resets that page's population controls. Loaded data can survive a page return within the session, but widget selections are not a saved report: recheck dates and the active-filter summary after navigation. Reloading/closing the browser session or restarting the client is not a durable bookmark or shared saved view. There is no global cross-page filter.
+
+### How to narrow and inspect
+
+1. In Operations, select an observed **Alert status** such as OPEN, then review **Recorded alerts** and **Linked cases (distinct)**. These are different units; a case may appear on more than one alert. Select a recorded signal/risk category only when it is available in the source, rather than assuming a fixed vocabulary.
+2. Open **Cases and SLA** to inspect recorded state and timestamp/flag coverage for that same selected alert population. Unknown SLA values are not compliant values, and case statuses do not establish confirmed fraud outcomes.
+3. Open **Alert context**. The preview shows up to the latest 100 selected synthetic alerts, ordered by alert-created date descending and identifier ascending. **Inspect synthetic alert** offers only that preview's IDs and displays recorded case fields. To locate an alert outside those 100 rows, first narrow the date/category population. There is no case mutation or drill-through to a live investigation system.
+4. In Transactions, choose a recorded status or source flag and review **Channels**, **Branches** and **Payments**. A REVERSED status selection can differ from a true reversal-flag selection. Payment panels count a referenced instruction once, even when multiple selected transactions reference it. A payment's event date may fall outside the transaction window.
+5. Open **Context** for up to the latest 100 selected synthetic transactions, ordered by transaction date descending and identifier ascending. This is a bounded table, without an individual transaction-detail page or customer/account/payment write-back. Reset the population before presenting a different question.
+
+Charts and headline totals always use the complete validated selection, not the first 100 detail rows. Native tabs navigate between views; chart clicks, table-row clicks and table-local sorting/search are not implemented as dashboard-wide cross-filtering or arbitrary drill-through. The executive definitions panel explains its source metrics but does not expose raw customer or account detail. The Gold inspector's separate five-row sample action is a fresh access diagnostic, not a drilldown that inherits dashboard filters.
+
 ## Design decisions and boundaries
 
 - **Local Hive for a no-spend portfolio.** Spark/Hive is the existing local surrogate. Snowflake remains an architectural target, without a claim of live Snowflake qualification, paid hosting or test/prod rollout.
