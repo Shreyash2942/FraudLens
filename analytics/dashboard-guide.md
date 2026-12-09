@@ -24,12 +24,12 @@ python -m pip install -r requirements-analytics.txt
 python -m streamlit run analytics/app.py
 ```
 
-Here `python` must be the analytics environment's interpreter. To create a separate environment on Windows without activating a PowerShell script:
+Here `python` must be the analytics environment's interpreter. To create a separate environment in the already ignored `.ci-artifacts/` directory on Windows, without activating a PowerShell script:
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-analytics.txt
-.\.venv\Scripts\python.exe -m streamlit run analytics/app.py
+py -m venv .ci-artifacts/analytics-env
+.\.ci-artifacts\analytics-env\Scripts\python.exe -m pip install -r requirements-analytics.txt
+.\.ci-artifacts\analytics-env\Scripts\python.exe -m streamlit run analytics/app.py
 ```
 
 Open `http://127.0.0.1:8501` on that machine. The URL is local, not a hosted portfolio link. The checked-in configuration binds to loopback and disables usage telemetry. Stop a foreground launch with Ctrl+C; stop a managed background launch only through its recorded owner process. Installing client packages may download dependencies but provisions no paid service or additional container.
@@ -66,5 +66,7 @@ Refresh is a read of existing Gold output, not a generator run, ingestion run or
 - **Different clocks stay separate.** Transaction date, alert-created date, linked payment-event date and whole-build snapshot are distinct concepts. No matched activity cohort or historical as-of backlog is implied.
 - **Read-only application boundary.** Fixed, bounded reads and curated columns prevent arbitrary SQL through the app. Hive's username-only local transport does not establish warehouse-enforced read-only RBAC or production account isolation.
 - **Explicit publication limits.** Financial/FX headlines, confirmed fraud outcomes, measured resolution duration, live-overdue SLA, event-time organization/device history and production freshness claims remain unavailable under the [publication contract](metric-contract.json). Raw inspector samples are access diagnostics, not approved financial KPIs.
+
+Read the [published metric reference](metric-reference.md) for each card's source, unit, population and missing-data meaning.
 
 Use the current [KPI alignment](kpi-alignment.md) and [usability evidence](usability-performance.md) to assess what was qualified. Reports retain their original dates and source fingerprints; sample counts and timings in those reports are observations, not today's guaranteed values. No source data or production capability is created by completing the usage documentation.
