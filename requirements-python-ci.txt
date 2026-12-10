@@ -1,5 +1,6 @@
 -r requirements-ci.txt
 -r requirements-phase2.txt
+-r requirements-analytics.txt
 
 # Keep the tested generator generation within its runtime dependency bounds.
 Faker==37.12.0

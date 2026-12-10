@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "issue": 99,
+  "delivery_date": "2026-12-06",
+  "checked_at_utc": "2026-12-06T20:18:35.777999+00:00",
+  "valid": true,
+  "scope": "published synthetic local Hive dashboards; bounded portfolio usability and performance review",
+  "warehouse_writes": false,
+  "paid_resources_created": false,
+  "containers_created": false,
+  "branch": "92-phase-9-analytics-dashboard",
+  "pull_request": 130,
+  "pull_request_kept_draft": true,
+  "source_identity": {
+    "checkout_commit": "b7b1ffc04252be0db0c37ba1197a2567f02f40c7",
+    "working_tree_note": "Normalized source hashes identify tested files; checkout commit predates the containing fourth task commit.",
+    "source_file_sha256": {
+      "analytics/app.py": "d782730ea936e4b3255a70d0253bdd9f3452c0a2182bd9b0a078fbc356ac3d96",
+      "analytics/executive.py": "2e02dd4ce6c1ceabb8098b9b44a3728f5a83c4468cbe55b72eece156abee2d9f",
+      "analytics/operations.py": "b215503eaa46328795c450765d22b95929b75c505852938d3955e51bcf409000",
+      "analytics/transactions.py": "7cb8079716ac01db8b11686cb3f18b66d075994eed84921a1fe36bc3a3d10238",
+      "analytics/filters.py": "69cab1d17b2f458665f2fd4dc62407931278799849d1c688fbcd2349fc6a2db7",
+      "analytics/gold.py": "2b2be8b135e409bf770f207340d30067644cb6219b9aedac6231377fea4cc4ca",
+      "analytics/metric-contract.json": "7025b490b33a614bbf937241a8b4cdebbb6d2eee3172e0305294e9f362feb503",
+      ".streamlit/config.toml": "2e04931ede6e97e2d1abe31a8c7e78c0647aceb6841eb0063be135b517e3bc9d",
+      "scripts/analytics/benchmark_dashboard.py": "63a3b22f4add11e3ee4a2878019905564eb07787b907b229bd0981362a20f168"
+    }
+  },
+  "performance": {
+    "valid": true,
+    "targets": {
+      "load_seconds": 15,
+      "in_memory_interaction_seconds": 0.5
+    },
+    "pages": {
+      "executive": {
+        "population": 91,
+        "load_seconds": 0.4852498001419008,
+        "interaction_seconds": [
+          5.779997445642948e-05,
+          1.0699965059757233e-05,
+          3.0999071896076202e-06
+        ],
+        "valid": true
+      },
+      "operations": {
+        "population": 70,
+        "load_seconds": 0.6353376999031752,
+        "interaction_seconds": [
+          0.002572400029748678,
+          0.002221600152552128,
+          0.0021609999239444733
+        ],
+        "valid": true
+      },
+      "transactions": {
+        "population": 1400,
+        "load_seconds": 0.9447325000073761,
+        "interaction_seconds": [
+          0.0022273000795394182,
+          0.001720299944281578,
+          0.0017689000815153122
+        ],
+        "valid": true
+      }
+    },
+    "warehouse_writes": false,
+    "checked_at_utc": "2026-12-06T20:07:20.805026+00:00",
+    "scope": "live local reads plus parser/filter CPU; browser rendering measured separately",
+    "source_file_sha256": {
+      "analytics/app.py": "d782730ea936e4b3255a70d0253bdd9f3452c0a2182bd9b0a078fbc356ac3d96",
+      "analytics/executive.py": "2e02dd4ce6c1ceabb8098b9b44a3728f5a83c4468cbe55b72eece156abee2d9f",
+      "analytics/operations.py": "b215503eaa46328795c450765d22b95929b75c505852938d3955e51bcf409000",
+      "analytics/transactions.py": "7cb8079716ac01db8b11686cb3f18b66d075994eed84921a1fe36bc3a3d10238",
+      "analytics/filters.py": "69cab1d17b2f458665f2fd4dc62407931278799849d1c688fbcd2349fc6a2db7",
+      "analytics/gold.py": "2b2be8b135e409bf770f207340d30067644cb6219b9aedac6231377fea4cc4ca",
+      "analytics/metric-contract.json": "7025b490b33a614bbf937241a8b4cdebbb6d2eee3172e0305294e9f362feb503",
+      ".streamlit/config.toml": "2e04931ede6e97e2d1abe31a8c7e78c0647aceb6841eb0063be135b517e3bc9d",
+      "scripts/analytics/benchmark_dashboard.py": "63a3b22f4add11e3ee4a2878019905564eb07787b907b229bd0981362a20f168"
+    }
+  },
+  "browser": {
+    "scope": "actual Chromium desktop/mobile against existing local Hive",
+    "pages": {
+      "Executive overview": {
+        "load_seconds": 1.4859360000118613,
+        "default_cards": [
+          "5.00%",
+          "1,400",
+          "70",
+          "70",
+          "115",
+          "51"
+        ],
+        "interactions": [
+          1.5441346000880003,
+          0.7466770999599248,
+          0.395443000132218
+        ],
+        "snapshot_unchanged": true,
+        "refresh_seconds": 0.9244389999657869,
+        "exceptions": 0,
+        "desktop_overflow": false,
+        "mobile_overflow": false
+      },
+      "Fraud operations": {
+        "load_seconds": 1.4530408000573516,
+        "default_cards": [
+          "70",
+          "34",
+          "36",
+          "0"
+        ],
+        "interactions": [
+          1.560196900041774,
+          1.5294427000917494,
+          0.397861999925226,
+          0.3992087999358773,
+          0.41743650007992983,
+          0.46723260008729994,
+          0.1444242000579834,
+          0.1660539999138564,
+          0.16738720005378127,
+          0.16623830003663898
+        ],
+        "filtered_cards": [
+          "36",
+          "0",
+          "36",
+          "0"
+        ],
+        "refresh_seconds": 1.0143087999895215,
+        "exceptions": 0,
+        "desktop_overflow": false,
+        "mobile_overflow": false
+      },
+      "Transaction and channel analysis": {
+        "load_seconds": 1.4719314000103623,
+        "default_cards": [
+          "1,400",
+          "44",
+          "1,157",
+          "216",
+          "0",
+          "1,400",
+          "115",
+          "70",
+          "0"
+        ],
+        "interactions": [
+          1.537519599776715,
+          0.42800799990072846,
+          0.40203390014357865,
+          0.4143924000672996,
+          0.415419900091365,
+          0.1461758001241833,
+          0.23305070004425943,
+          0.16669439990073442,
+          0.1671356000006199,
+          0.16626870003528893
+        ],
+        "filtered_cards": [
+          "44",
+          "44",
+          "35",
+          "18",
+          "0",
+          "44",
+          "27",
+          "25",
+          "0"
+        ],
+        "refresh_seconds": 1.5881861001253128,
+        "exceptions": 0,
+        "desktop_overflow": false,
+        "mobile_overflow": false
+      }
+    },
+    "interaction_target_seconds": 2,
+    "load_target_seconds": 15,
+    "page_return_retains_own_data": true,
+    "valid": true,
+    "screenshots_local_only": {
+      "issue99-executive-mobile.png": "82019585a5da2ed30f57ec803b67ef5730cfa467a5df75b3ef2b017131c40fb9",
+      "issue99-executive.png": "9479aa8b585c4589d4d6348fcce991fab6b910904bf48295945059a35358b2de",
+      "issue99-operations-mobile.png": "06022e80e7fe4d214a35694639d170354273cb092f5a66bd125b94a7f13289c8",
+      "issue99-operations.png": "bba712c27c8158310d092a871669000afe15d7bcf36764b2b7d47d2f9a83835f",
+      "issue99-transaction-mobile.png": "1cf8605d913de7218e572440624fb181b8dbbc7341285bf6500e80f8a7d022ae",
+      "issue99-transaction.png": "97d5e2928202853c993817cfad1dc5cfebd6836e7f7ae46a5383949c320e0863"
+    }
+  },
+  "baseline_observations": {
+    "Executive overview": {
+      "first_load_seconds": 2.336923100054264,
+      "metrics": [
+        "5.00%",
+        "1,400",
+        "70",
+        "70",
+        "115",
+        "51"
+      ],
+      "exceptions": 0
+    },
+    "Fraud operations": {
+      "first_load_seconds": 1.3442114999052137,
+      "metrics": [
+        "70",
+        "34",
+        "36",
+        "0"
+      ],
+      "exceptions": 0
+    },
+    "Transaction and channel analysis": {
+      "first_load_seconds": 1.8321983001660556,
+      "metrics": [
+        "1,400",
+        "44",
+        "1,157",
+        "216",
+        "0",
+        "1,400",
+        "115",
+        "70",
+        "0"
+      ],
+      "exceptions": 0
+    }
+  },
+  "live_alignment": {
+    "valid": true,
+    "counts": {
+      "transactions": 1400,
+      "alerts": 70,
+      "distinct_cases": 34,
+      "payments": 1400,
+      "daily_rows": 91,
+      "period_rows": 5
+    },
+    "snapshot_counts": {
+      "total_payment_events": 1400,
+      "total_fraud_alerts": 70,
+      "high_risk_payment_event_count": 115,
+      "open_alert_count": 51
+    },
+    "publication_policy": {
+      "valid": true,
+      "files_checked": 9,
+      "errors": [],
+      "scope": "reachable analytics consumption modules; validators excluded because not imported by the app",
+      "limitation": "Static guards cover known dangerous patterns; live dbt tests and review establish actual metric parity."
+    },
+    "dimensional_review": {
+      "valid": true,
+      "transaction_rows_before_after": [
+        1400,
+        1400
+      ],
+      "alert_rows_before_after": [
+        70,
+        70
+      ],
+      "transaction_region_role": "channel_branch_origin",
+      "operations_region_role": "owning_business_unit",
+      "unknown_transaction_branch_rows": 1184,
+      "distinct_linked_cases": 34,
+      "source_routes_checked": true,
+      "device_and_org_attributes": "recorded context; no event-time history or customer-residency fallback"
+    },
+    "data_fingerprint": "c408517fae915d0035db5ce502d90d268240226677fabd38d0d7516cbf111249",
+    "data_observed_at_utc": "2026-12-06T20:13:41.592905+00:00"
+  },
+  "filter_review": {
+    "valid": true,
+    "scenario_count": 104,
+    "snapshot_isolated": true,
+    "payment_dates_independent": true,
+    "all_observed_filter_values_checked": true
+  },
+  "regression": {
+    "analytics_tests": 129,
+    "isolated_windows_tests": 250,
+    "subtests": 1471,
+    "linux_only_skips_on_windows": 2,
+    "python_files_linted": 174,
+    "junit_counts": {
+      "tests": 1723,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "failures": 0,
+    "errors": 0
+  },
+  "review_notes": [
+    "Actual pointer controls selected OPEN alerts, recorded SEVERE risk and true reversal flags; menus were opened after layout settled and native page scrolling placed controls in view.",
+    "Browser waits for the app script to finish and the relevant metric values to settle; transaction reversal selection reconciled 44 transactions to 44 distinct linked instructions and 25 recorded payment alerts.",
+    "Desktop executive overview and mobile transaction controls visually inspected; automated checks cover all tabs at both widths. Screenshots are viewport captures because the app uses internal scrolling.",
+    "Prepared payment context and validated populations stay in page-local session state; filter reset does not reread Hive or clear another page. Failed refresh regression removes old cards and payment context."
+  ],
+  "limitations": [
+    "Small local observation sample, with Hive already running; no cold-engine, load/concurrency, percentile or statistically demonstrated speedup claim.",
+    "Browser action timings include scripted scrolling and an 80ms settling allowance; not isolated user-perceived latency or an exhaustive accessibility audit.",
+    "Original #98 warehouse SQL qualification is historical; #99 changes no Gold model or macro and adds live count/filter/dimension checks, not a new upstream rebuild.",
+    "Unsupported financial, outcome, duration, live SLA, event-time-history and production freshness claims remain blocked; final usage/handoff documentation remains #100."
+  ]
+}

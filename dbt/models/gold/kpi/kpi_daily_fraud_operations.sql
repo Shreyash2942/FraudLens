@@ -19,13 +19,5 @@ select
     {{ fraudlens_pct('fdm.alerts_with_cases_count', 'fdm.total_fraud_alerts') }} as fraud_case_open_rate_pct,
     {{ fraudlens_pct('fdm.total_recovered_amount', 'fdm.total_loss_amount') }} as recovery_rate_pct,
     {{ fraudlens_pct('fdm.reversed_transaction_count', 'fdm.total_transactions') }} as reversal_rate_pct,
-    fdm.ingestion_batch_id,
-    fdm.source_file_name,
-    fdm.ingested_at_utc,
-    fdm.created_at_utc,
-    fdm.updated_at_utc,
-    fdm.source_system,
-    fdm.pipeline_run_id,
-    fdm.pipeline_processed_at_utc,
-    fdm.lineage_run_id
+    {{ fraudlens_kpi_build_audit('fdm') }}
 from {{ ref('fact_daily_fraud_metrics') }} as fdm

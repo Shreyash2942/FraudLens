@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "source_of_truth": "governed dbt Gold",
+  "rate_macro": "dbt/macros/kpi_metrics.sql",
+  "pages": {
+    "executive": {
+      "module": "analytics/executive.py",
+      "exposure": "fraud_portfolio_risk_brief",
+      "grain": "global observed day or ALL/calendar month; isolated whole-build snapshot",
+      "date_field": "metric_date",
+      "filters": [
+        "period_key"
+      ],
+      "snapshot_ignores_period": true,
+      "metrics": [
+        {
+          "id": "daily_activity",
+          "model": "kpi_daily_fraud_operations",
+          "fields": [
+            "metric_date",
+            "total_transactions",
+            "total_fraud_alerts",
+            "high_severity_alert_count",
+            "alerts_with_cases_count",
+            "alert_rate_pct"
+          ],
+          "operation": "source_value"
+        },
+        {
+          "id": "period_headlines",
+          "model": "kpi_executive_periods",
+          "fields": [
+            "period_key",
+            "period_start",
+            "period_end",
+            "observed_days",
+            "total_transactions",
+            "total_fraud_alerts",
+            "high_severity_alert_count",
+            "alerts_with_cases_count",
+            "alert_rate_pct",
+            "high_severity_alert_rate_pct",
+            "fraud_case_open_rate_pct"
+          ],
+          "operation": "source_value"
+        },
+        {
+          "id": "whole_build_context",
+          "model": "kpi_portfolio_risk_snapshot",
+          "fields": [
+            "snapshot_at_utc",
+            "total_payment_events",
+            "total_fraud_alerts",
+            "high_risk_payment_event_count",
+            "open_alert_count",
+            "high_risk_payment_event_rate_pct",
+            "open_alert_backlog_rate_pct",
+            "open_case_backlog_rate_pct"
+          ],
+          "operation": "source_value"
+        }
+      ]
+    },
+    "operations": {
+      "module": "analytics/operations.py",
+      "exposure": "fraud_operations_dashboard",
+      "grain": "one alert; distinct linked cases for case views",
+      "date_field": "alert_created_date",
+      "filters": [
+        "alert_severity",
+        "alert_status",
+        "queue_code",
+        "business_unit_label",
+        "analyst_team_label",
+        "region_label",
+        "signal_type_code",
+        "risk_level",
+        "alert_type_code",
+        "alert_source_code"
+      ],
+      "region_role": "owning_business_unit_region",
+      "metrics": [
+        {
+          "id": "alert_distributions",
+          "model": "fact_fraud_alerts",
+          "fields": [
+            "fraud_alert_id",
+            "alert_created_date",
+            "alert_status",
+            "alert_severity",
+            "queue_code"
+          ],
+          "operation": "count_rows"
+        },
+        {
+          "id": "case_coverage",
+          "model": "fact_fraud_alerts",
+          "fields": [
+            "fraud_case_id",
+            "case_status",
+            "case_opened_at",
+            "case_closed_at",
+            "decision_count",
+            "disposition_count"
+          ],
+          "operation": "distinct_case_coverage"
+        },
+        {
+          "id": "nullable_sla",
+          "model": "fact_fraud_alerts",
+          "fields": [
+            "is_sla_breached"
+          ],
+          "operation": "nullable_flag_counts"
+        },
+        {
+          "id": "recorded_patterns",
+          "model": "fact_fraud_alerts",
+          "fields": [
+            "signal_type_code",
+            "risk_level",
+            "alert_type_code",
+            "alert_source_code"
+          ],
+          "operation": "count_rows"
+        },
+        {
+          "id": "business_unit_ownership",
+          "model": "dim_business_unit",
+          "fields": [
+            "business_unit_id",
+            "business_unit_name",
+            "region_id"
+          ],
+          "operation": "unique_left_lookup"
+        },
+        {
+          "id": "team_ownership",
+          "model": "dim_analyst_team",
+          "fields": [
+            "analyst_team_id",
+            "analyst_team_name"
+          ],
+          "operation": "unique_left_lookup"
+        },
+        {
+          "id": "ownership_region",
+          "model": "dim_region",
+          "fields": [
+            "region_id",
+            "region_name"
+          ],
+          "operation": "unique_left_lookup"
+        }
+      ]
+    },
+    "transactions": {
+      "module": "analytics/transactions.py",
+      "exposure": "transaction_channel_dashboard",
+      "grain": "one transaction; distinct referenced instructions for payment panels",
+      "date_field": "transaction_date",
+      "payment_date_field": "payment_event_date",
+      "filters": [
+        "transaction_status",
+        "payment_rail_code",
+        "channel_code",
+        "operating_system_code",
+        "device_status",
+        "device_risk_band",
+        "branch_label",
+        "origin_region",
+        "reversal_label",
+        "cross_border_label"
+      ],
+      "region_role": "channel_branch_origin_region",
+      "payment_cohort": "distinct instructions referenced by selected transactions, not all events inside transaction dates",
+      "metrics": [
+        {
+          "id": "transaction_distributions",
+          "model": "fact_transactions",
+          "fields": [
+            "payment_transaction_id",
+            "transaction_date",
+            "transaction_status",
+            "payment_rail_code"
+          ],
+          "operation": "count_rows"
+        },
+        {
+          "id": "transaction_flags",
+          "model": "fact_transactions",
+          "fields": [
+            "is_reversal",
+            "is_cross_border"
+          ],
+          "operation": "nullable_flag_counts"
+        },
+        {
+          "id": "channel_context",
+          "model": "dim_channel",
+          "fields": [
+            "channel_event_id",
+            "channel_code",
+            "branch_id"
+          ],
+          "operation": "unique_left_lookup"
+        },
+        {
+          "id": "device_context",
+          "model": "dim_device",
+          "fields": [
+            "device_id",
+            "device_status",
+            "operating_system_code",
+            "device_risk_band"
+          ],
+          "operation": "unique_left_lookup"
+        },
+        {
+          "id": "branch_activity",
+          "model": "dim_branch",
+          "fields": [
+            "branch_id",
+            "branch_name",
+            "region_id"
+          ],
+          "operation": "unique_left_lookup"
+        },
+        {
+          "id": "branch_origin",
+          "model": "dim_region",
+          "fields": [
+            "region_id",
+            "region_name"
+          ],
+          "operation": "unique_left_lookup"
+        },
+        {
+          "id": "payment_counts",
+          "model": "fact_payment_events",
+          "fields": [
+            "payment_instruction_id",
+            "payment_event_date",
+            "instruction_status",
+            "is_high_risk_payment_event"
+          ],
+          "operation": "distinct_payment_counts"
+        },
+        {
+          "id": "payment_rollups",
+          "model": "fact_payment_events",
+          "fields": [
+            "fraud_alert_count",
+            "open_alert_count",
+            "risk_signal_count"
+          ],
+          "operation": "sum_disjoint_payment_counts"
+        },
+        {
+          "id": "recorded_device_ids",
+          "model": "fact_transactions",
+          "fields": [
+            "device_id",
+            "channel_event_id"
+          ],
+          "operation": "count_distinct_ids"
+        }
+      ]
+    }
+  },
+  "model_sources": {
+    "dim_analyst_team": "dbt/models/gold/dimensions/dim_analyst_team.sql",
+    "dim_branch": "dbt/models/gold/dimensions/dim_branch.sql",
+    "dim_business_unit": "dbt/models/gold/dimensions/dim_business_unit.sql",
+    "dim_channel": "dbt/models/gold/dimensions/dim_channel.sql",
+    "dim_device": "dbt/models/gold/dimensions/dim_device.sql",
+    "dim_region": "dbt/models/gold/dimensions/dim_region.sql",
+    "fact_fraud_alerts": "dbt/models/gold/facts/fact_fraud_alerts.sql",
+    "fact_payment_events": "dbt/models/gold/facts/fact_payment_events.sql",
+    "fact_transactions": "dbt/models/gold/facts/fact_transactions.sql",
+    "kpi_daily_fraud_operations": "dbt/models/gold/kpi/kpi_daily_fraud_operations.sql",
+    "kpi_executive_periods": "dbt/models/gold/kpi/kpi_executive_periods.sql",
+    "kpi_portfolio_risk_snapshot": "dbt/models/gold/kpi/kpi_portfolio_risk_snapshot.sql"
+  },
+  "blocked_features": {
+    "financial_headlines": "Daily/snapshot amounts lack a qualified currency/cohort contract; no implicit FX or inherited instruction currency.",
+    "confirmed_fraud_incidence": "Alert activity is not confirmed fraud incidence; outcome classifications are unqualified.",
+    "resolution_duration": "Closure/opening timestamp coverage is missing; recorded CLOSED is not measured duration.",
+    "live_overdue_alerts": "Nullable case-opening SLA flags are not live-overdue or resolution SLA.",
+    "event_time_organization_or_device": "Unique recorded dimensions are not qualified effective-dated event histories.",
+    "freshness_sla": "Load/build metadata and passing metadata checks do not certify source pipeline freshness."
+  },
+  "blocked_presentation_fields": [
+    "booking_amount",
+    "total_loss_amount",
+    "total_recovered_amount",
+    "total_financial_impact_amount",
+    "recovery_rate_pct",
+    "portfolio_recovery_rate_pct",
+    "signal_score_amount",
+    "max_signal_score_amount"
+  ],
+  "allowed_operations": [
+    "source_value",
+    "count_rows",
+    "distinct_case_coverage",
+    "nullable_flag_counts",
+    "unique_left_lookup",
+    "distinct_payment_counts",
+    "sum_disjoint_payment_counts",
+    "count_distinct_ids"
+  ],
+  "inspector_boundary": "Gold connection is bounded raw access diagnostics, not a published business KPI panel; source samples may retain amount plus currency.",
+  "owner": "fraudlens-data-platform",
+  "steward": "fraud-analytics"
+}
