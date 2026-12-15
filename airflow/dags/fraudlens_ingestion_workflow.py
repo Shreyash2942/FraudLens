@@ -10,6 +10,8 @@ from airflow.utils.task_group import TaskGroup
 from _fraudlens_orchestration_common import (
     REPO_ROOT,
     bronze_dataset_order,
+    dag_profile_from_env,
+    orchestration_profile_settings,
     dagrun_timeout_for_profile,
     max_active_runs_for_profile,
     runtime_failure_callback,
@@ -291,6 +293,21 @@ cmd = [
     "--spark-submit-cmd",
     spark_submit_cmd,
 ]
+if execution_mode == "hive_load" and command_profile == "local":
+    cmd = [sys.executable, str(repo_root / "warehouse/snowflake-warehouse-setup/scripts/run_local_ingestion.py"),
+           "--dataset", dataset, "--batch-id", batch_id]
+    completed = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    if completed.returncode != 0:
+        print(completed.stderr, file=sys.stderr)
+        raise RuntimeError("Local ingestion failed for " + dataset + "; see private runtime diagnostics")
+    result = json.loads(completed.stdout.strip().splitlines()[-1])
+    if result.get("status") != "success" or result.get("executed") is not True or result.get("batch_id") != batch_id:
+        raise RuntimeError("Local ingestion lacks verified execution evidence")
+    write_orchestration_artifact(status_file, result, profile=str(ctx.get("profile", "local")), artifact_type="ingestion_dataset_status")
+    print(json.dumps(result))
+    raise SystemExit(0)
+if execution_mode != "spark_job":
+    raise ValueError("Unsupported ingestion execution mode")
 completed = subprocess.run(cmd, check=False)
 payload = {
     "dataset": dataset,
@@ -498,7 +515,7 @@ with DAG(
     start_date=datetime(2026, 1, 1),
     schedule=schedule_for_profile(),
     catchup=False,
-    max_active_tasks=8,
+    max_active_tasks=int(orchestration_profile_settings(dag_profile_from_env())["ingestion"]["max_parallel_datasets"]),
     max_active_runs=max_active_runs_for_profile(),
     dagrun_timeout=dagrun_timeout_for_profile(),
     default_args={

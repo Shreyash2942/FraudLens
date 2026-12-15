@@ -54,11 +54,11 @@ profiles:
       max_active_runs: 1
       dagrun_timeout_minutes: 240
     ingestion:
-      execution_mode: spark_job
+      execution_mode: hive_load
       command_profile: local
       spark_submit_cmd: python
       strict_mode: true
-      max_parallel_datasets: 4
+      max_parallel_datasets: 1
     transformation:
       execution_mode: dbt_build
       dbt_profile: fraudlens_local_spark

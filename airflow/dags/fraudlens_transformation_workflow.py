@@ -101,6 +101,10 @@ def _dbt_command(action: str, selector: str | None = None, *, full_refresh: bool
         "fraudlens_local_spark",
         "--target",
         "local",
+        "--target-path",
+        str(REPO_ROOT / "dbt/target/orchestration/{{ ts_nodash }}/{{ task.task_id }}"),
+        "--log-path",
+        str(REPO_ROOT / "dbt/logs/orchestration/{{ ts_nodash }}/{{ task.task_id }}"),
         "--threads",
         "{{ (dag_run.conf if dag_run else {}).get('threads', params.threads) }}",
     ]

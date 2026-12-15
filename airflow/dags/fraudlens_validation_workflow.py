@@ -30,9 +30,13 @@ def _dbt_test_command(selector: str) -> str:
             "fraudlens_local_spark",
             "--target",
             "local",
+            "--target-path",
+            str(REPO_ROOT / "dbt/target/orchestration/{{ ts_nodash }}/{{ task.task_id }}"),
+            "--log-path",
+            str(REPO_ROOT / "dbt/logs/orchestration/{{ ts_nodash }}/{{ task.task_id }}"),
             "--threads",
-            "{{ (dag_run.conf if dag_run else {}).get('threads', params.threads) }}",
-            "--select",
+            "{{ (dag_run.conf if dag_run else {}).get('validation_threads', params.validation_threads) }}",
+            "--select" if selector.startswith("tag:") else "--selector",
             selector,
         ]
     )
@@ -51,8 +55,12 @@ def _dbt_parse_command() -> str:
             "fraudlens_local_spark",
             "--target",
             "local",
+            "--target-path",
+            str(REPO_ROOT / "dbt/target/orchestration/{{ ts_nodash }}/{{ task.task_id }}"),
+            "--log-path",
+            str(REPO_ROOT / "dbt/logs/orchestration/{{ ts_nodash }}/{{ task.task_id }}"),
             "--threads",
-            "{{ (dag_run.conf if dag_run else {}).get('threads', params.threads) }}",
+            "{{ (dag_run.conf if dag_run else {}).get('validation_threads', params.validation_threads) }}",
         ]
     )
 
@@ -102,6 +110,11 @@ from _fraudlens_orchestration_common import write_orchestration_artifact
 
 target = Path(r'VALIDATION_STATUS_FILE_PLACEHOLDER')
 exit_code = int(os.environ.get("RC", "1"))
+if exit_code == 0 and "{check_name}" not in ("preflight_parse", "contract_metadata_validator", "contract_alignment_validator", "failure_policy_validator"):
+    from scripts.validate_dbt_execution import require_successful_tests
+    result_root = repo_root / "dbt/target/orchestration/" / "{{{{ ts_nodash }}}}" / "{{{{ task.task_id }}}}"
+    require_successful_tests(json.loads((result_root / "run_results.json").read_text()),
+                             json.loads((result_root / "manifest.json").read_text()))
 payload = {{
     "check_name": "{check_name}",
     "exit_code": exit_code,
@@ -156,8 +169,11 @@ status_rows = list_orchestration_artifacts(
     artifact_type="validation_check_status",
 )
 
+from _fraudlens_pipeline_evidence import VALIDATION_CHECKS
 overall_status = "success"
-if any(row.get("status") != "success" for row in status_rows):
+if (len(status_rows) != len(VALIDATION_CHECKS)
+        or {row.get("check_name") for row in status_rows} != VALIDATION_CHECKS
+        or any(row.get("status") != "success" for row in status_rows)):
     overall_status = "failed"
 
 summary = {
@@ -227,6 +243,7 @@ with DAG(
         "target": "local",
         "batch_id": "latest",
         "threads": 4,
+        "validation_threads": 4,
     },
 ) as dag:
     start = EmptyOperator(task_id="start")
@@ -306,19 +323,19 @@ with DAG(
         )
         contract_metadata_validator = BashOperator(
             task_id="contract_metadata_validator",
-            bash_command=_command_with_status("contract_metadata_validator", "python dbt/scripts/validate_contracts.py"),
+            bash_command=_command_with_status("contract_metadata_validator", "python dbt/scripts/validate_contracts.py --manifest " + str(REPO_ROOT / "dbt/target/orchestration/{{ ts_nodash }}/validate_preflight.preflight_parse/manifest.json")),
             cwd=REPO_ROOT.as_posix(),
             **task_policy_kwargs("deterministic_contract"),
         )
         contract_alignment_validator = BashOperator(
             task_id="contract_alignment_validator",
-            bash_command=_command_with_status("contract_alignment_validator", "python dbt/scripts/validate_contract_alignment.py"),
+            bash_command=_command_with_status("contract_alignment_validator", "python dbt/scripts/validate_contract_alignment.py --manifest " + str(REPO_ROOT / "dbt/target/orchestration/{{ ts_nodash }}/validate_preflight.preflight_parse/manifest.json")),
             cwd=REPO_ROOT.as_posix(),
             **task_policy_kwargs("deterministic_contract"),
         )
         failure_policy_validator = BashOperator(
             task_id="failure_policy_validator",
-            bash_command=_command_with_status("failure_policy_validator", "python dbt/scripts/validate_failure_policy.py"),
+            bash_command=_command_with_status("failure_policy_validator", "python dbt/scripts/validate_failure_policy.py --manifest " + str(REPO_ROOT / "dbt/target/orchestration/{{ ts_nodash }}/validate_preflight.preflight_parse/manifest.json")),
             cwd=REPO_ROOT.as_posix(),
             **task_policy_kwargs("deterministic_contract"),
         )
