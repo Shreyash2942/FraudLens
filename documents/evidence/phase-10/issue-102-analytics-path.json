@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "run_id": "issue102_acceptance_20261215T012132Z",
+  "batch_id": "fraudlens_synthetic_mixed_small_fast_20260502T015543Z_seed42",
+  "valid": true,
+  "read_started_at_utc": "2026-12-15T02:07:19.427089+00:00",
+  "read_ended_at_utc": "2026-12-15T02:07:21.862734+00:00",
+  "scope": "Live Gold reader and presentation transforms; observed local window after model completion; no new browser test or production freshness claim",
+  "executive": {
+    "daily_rows": 91,
+    "period_rows": 5,
+    "total_transactions": 1400,
+    "total_alerts": 70
+  },
+  "operations": {
+    "alert_rows": 70,
+    "distinct_cases": 34,
+    "lookup_grain_preserved": true
+  },
+  "transactions": {
+    "transaction_rows": 1400,
+    "distinct_payments": 1400,
+    "lookup_grain_preserved": true
+  },
+  "count_reconciliation": true,
+  "source_file_sha256": {
+    "analytics/gold.py": "2b2be8b135e409bf770f207340d30067644cb6219b9aedac6231377fea4cc4ca",
+    "analytics/gold-models.json": "7f09419fe133dc6ccc45bffd26f747d675a6bc543e3be5749bc13f01bac27c4b",
+    "analytics/executive.py": "2e02dd4ce6c1ceabb8098b9b44a3728f5a83c4468cbe55b72eece156abee2d9f",
+    "analytics/operations.py": "b215503eaa46328795c450765d22b95929b75c505852938d3955e51bcf409000",
+    "analytics/transactions.py": "7cb8079716ac01db8b11686cb3f18b66d075994eed84921a1fe36bc3a3d10238",
+    "analytics/metric-contract.json": "7025b490b33a614bbf937241a8b4cdebbb6d2eee3172e0305294e9f362feb503"
+  },
+  "issue": 102,
+  "pipeline_acceptance": "not_qualified"
+}
