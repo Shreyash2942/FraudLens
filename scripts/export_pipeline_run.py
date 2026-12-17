@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "airflow/dags"))
 
 from _fraudlens_pipeline_evidence import require_complete_pipeline
 from scripts.validate_dbt_execution import require_successful_tests
+from scripts.verify_dbt_gate import SELECTORS, TASK_IDS, LAYER_TASKS, verify_required_tests
 
 TASK_COUNTS = {"pipeline_orchestration": 9, "ingestion_workflow": 28,
                "transformation_workflow": 14, "validation_workflow": 20}
@@ -80,10 +81,28 @@ def dbt_evidence(stamp):
                         "run_results_sha256": hashlib.sha256(result_path.read_bytes()).hexdigest(),
                         "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
                         "model_sources_match_checkout": True})
-    if len(records) != 12 or model_ids != expected_models or test_ids != expected_tests:
-        raise ValueError("dbt proof does not cover all four model builds and eight SQL test gates")
+    if (len(records) != 7 or model_ids != expected_models or test_ids != expected_tests
+            or {r["task_id"] for r in records if r["action"] == "test"} != set(LAYER_TASKS)):
+        raise ValueError("dbt proof does not cover all model builds and every unique test")
+    preflight = json.loads((root / "validate_preflight.preflight_parse/manifest.json").read_text(encoding="utf-8"))
+    pairs = [(json.loads((root / task / "run_results.json").read_text(encoding="utf-8")),
+              json.loads((root / task / "manifest.json").read_text(encoding="utf-8"))) for task in LAYER_TASKS]
+    coverage = []
+    for check, selector in SELECTORS.items():
+        proof_path = root / TASK_IDS[check] / "gate_coverage.json"
+        proof = json.loads(proof_path.read_text(encoding="utf-8"))
+        verified = verify_required_tests(proof["required_node_ids"], preflight, pairs)
+        if (proof.get("valid") is not True or proof.get("check_name") != check
+                or proof.get("selector") != selector or proof.get("run_stamp") != stamp
+                or any(proof.get(k) != verified[k] for k in verified)):
+            raise ValueError("Selector coverage proof does not match actual layer executions")
+        coverage.append({"check_name": check, "selector": selector, "valid": True,
+                         "selected_test_count": verified["selected_test_count"],
+                         "source_invocation_ids": verified["source_invocation_ids"],
+                         "proof_sha256": hashlib.sha256(proof_path.read_bytes()).hexdigest()})
     return {"invocations": records, "unique_models_built": len(model_ids),
-            "unique_tests_passed": len(test_ids), "complete_model_and_test_coverage": True}
+            "unique_tests_passed": len(test_ids), "complete_model_and_test_coverage": True,
+            "selector_coverage": coverage, "sql_test_executions": sum(r["result_count"] for r in records if r["action"] == "test")}
 
 
 def collect(run_id):

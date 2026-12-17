@@ -18,6 +18,10 @@ from _fraudlens_orchestration_common import (
 
 
 def _dbt_test_command(selector: str) -> str:
+    from scripts.verify_dbt_gate import SELECTORS
+    for check, selection in SELECTORS.items():
+        if selector == selection:
+            return "python scripts/verify_dbt_gate.py --check " + check + " --run-stamp {{ ts_nodash }}"
     return " ".join(
         [
             "dbt",
@@ -110,7 +114,13 @@ from _fraudlens_orchestration_common import write_orchestration_artifact
 
 target = Path(r'VALIDATION_STATUS_FILE_PLACEHOLDER')
 exit_code = int(os.environ.get("RC", "1"))
-if exit_code == 0 and "{check_name}" not in ("preflight_parse", "contract_metadata_validator", "contract_alignment_validator", "failure_policy_validator"):
+from scripts.verify_dbt_gate import SELECTORS, TASK_IDS
+if exit_code == 0 and "{check_name}" in SELECTORS:
+    proof_file = repo_root / "dbt/target/orchestration/" / "{{{{ ts_nodash }}}}" / TASK_IDS["{check_name}"] / "gate_coverage.json"
+    proof = json.loads(proof_file.read_text(encoding="utf-8"))
+    if proof.get("valid") is not True or proof.get("run_stamp") != "{{{{ ts_nodash }}}}":
+        raise ValueError("Missing verified selector coverage")
+elif exit_code == 0 and "{check_name}" not in ("preflight_parse", "contract_metadata_validator", "contract_alignment_validator", "failure_policy_validator"):
     from scripts.validate_dbt_execution import require_successful_tests
     result_root = repo_root / "dbt/target/orchestration/" / "{{{{ ts_nodash }}}}" / "{{{{ task.task_id }}}}"
     require_successful_tests(json.loads((result_root / "run_results.json").read_text()),
