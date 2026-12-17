@@ -19,6 +19,20 @@ def test_complete_serial_children_are_accepted():
     require_ordered_flow(flow(), "unit", "batch")
 
 
+def test_recovery_preserves_initial_window_for_completed_children():
+    runs = flow()
+    runs["pipeline"]["initial_started_at_utc"] = runs["pipeline"]["started_at_utc"]
+    runs["pipeline"]["started_at_utc"] = "06"
+    require_ordered_flow(runs, "unit", "batch")
+
+
+def test_recovery_cannot_invent_a_later_initial_start():
+    runs = flow()
+    runs["pipeline"]["initial_started_at_utc"] = "02"
+    with pytest.raises(ValueError):
+        require_ordered_flow(runs, "unit", "batch")
+
+
 @pytest.mark.parametrize("stage,field,value", [
     ("transformation", "started_at_utc", "02"), ("validation", "state", "failed"),
     ("ingestion", "run_id", "old"), ("validation", "logical_date", "other"),

@@ -53,6 +53,9 @@ profiles:
       run_window_end_utc: "23:59"
       max_active_runs: 1
       dagrun_timeout_minutes: 240
+      runtime_policies:
+        validation_gate:
+          execution_timeout_minutes: 60
     ingestion:
       execution_mode: hive_load
       command_profile: local

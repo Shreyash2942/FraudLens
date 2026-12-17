@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -35,7 +36,9 @@ def require_ordered_flow(runs, run_id, batch_id):
     for before, after in (("ingestion", "transformation"), ("transformation", "validation")):
         if runs[before]["ended_at_utc"] > runs[after]["started_at_utc"]:
             raise ValueError("A downstream child started before the upstream child finished")
-    if (runs["pipeline"]["started_at_utc"] > runs["ingestion"]["started_at_utc"]
+    initial_start = runs["pipeline"].get("initial_started_at_utc", runs["pipeline"]["started_at_utc"])
+    if (initial_start > runs["pipeline"]["started_at_utc"]
+            or initial_start > runs["ingestion"]["started_at_utc"]
             or runs["validation"]["ended_at_utc"] > runs["pipeline"]["ended_at_utc"]):
         raise ValueError("Child execution falls outside the master run")
 
@@ -118,6 +121,18 @@ def collect(run_id):
             elif run.conf.get("parent_run_id") != run_id:
                 raise ValueError("Child lacks the matching parent ID")
     batch_id = runs["pipeline"]["batch_id"]
+    recovery = read_orchestration_artifact(
+        orchestration_artifact_dir("pipeline", stamp) / "runtime_recovery.json", profile="local")
+    if recovery:
+        if (recovery.get("run_id") != run_id or recovery.get("batch_id") != batch_id
+                or recovery.get("logical_date") != runs["pipeline"]["logical_date"]
+                or recovery.get("preserved_successful_tasks") != 42):
+            raise ValueError("Recovery record does not match the completed data stages")
+        initial_start = datetime.fromisoformat(recovery["original_master_started_at_utc"])
+        resumed_start = datetime.fromisoformat(runs["pipeline"]["started_at_utc"])
+        if initial_start > resumed_start:
+            raise ValueError("Recovery window starts after the resumed attempt")
+        runs["pipeline"]["initial_started_at_utc"] = initial_start.isoformat()
     require_ordered_flow(runs, run_id, batch_id)
     stages = {stage: read_orchestration_artifact(orchestration_artifact_dir(stage, stamp) / (stage + "_summary.json"),
                                                 profile="local")
@@ -129,7 +144,7 @@ def collect(run_id):
         raise ValueError("Missing matching terminal pipeline summary")
     return {"schema_version": 1, "issue": 102, "run_id": run_id, "batch_id": batch_id,
             "runs": runs, "dbt": dbt_evidence(stamp), "matching_child_summaries": True,
-            "master_summary_verified": True, "valid": True}
+            "master_summary_verified": True, "recovery": recovery, "valid": True}
 
 
 def main():
