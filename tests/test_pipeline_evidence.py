@@ -77,3 +77,9 @@ def test_parent_retry_cannot_reconnect_to_a_different_child(field, value):
     wrong[field] = value
     with pytest.raises(ValueError):
         require_matching_child(wrong, **expected)
+
+
+@pytest.mark.parametrize("profile,minutes", [("local", 120), ("ci", 20)])
+def test_longer_validation_window_is_limited_to_local_runtime(profile, minutes):
+    from _fraudlens_orchestration_common import runtime_policy_map
+    assert runtime_policy_map(profile)["validation_gate"]["execution_timeout_minutes"] == minutes

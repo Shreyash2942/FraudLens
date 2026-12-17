@@ -44,3 +44,32 @@ def test_reused_gate_rejects_unqualified_evidence(mutation):
         pairs.pop()
     with pytest.raises(ValueError):
         verify_required_tests(required, preflight, pairs)
+
+
+def test_known_but_unexecuted_test_cannot_be_accepted():
+    required, preflight, pairs = inputs()
+    missing = {"resource_type": "test", "raw_code": "select 2 where false", "config": {"severity": "error"}}
+    preflight["nodes"]["test.two"] = copy.deepcopy(missing)
+    for _, manifest in pairs:
+        manifest["nodes"]["test.two"] = copy.deepcopy(missing)
+    with pytest.raises(ValueError, match="actual passing execution"):
+        verify_required_tests(["test.two"], preflight, pairs)
+
+
+def test_one_invocation_cannot_impersonate_two_layers():
+    required, preflight, pairs = inputs()
+    pairs[1][0]["metadata"]["invocation_id"] = pairs[0][0]["metadata"]["invocation_id"]
+    pairs[1][1]["metadata"]["invocation_id"] = pairs[0][0]["metadata"]["invocation_id"]
+    with pytest.raises(ValueError, match="actual passing execution"):
+        verify_required_tests(required, preflight, pairs)
+
+
+def test_project_macro_changes_invalidate_cached_test_evidence():
+    required, preflight, pairs = inputs()
+    macro = {"package_name": "fraudlens", "macro_sql": "original macro"}
+    preflight["macros"] = {"macro.fraudlens.rule": copy.deepcopy(macro)}
+    for _, manifest in pairs:
+        manifest["macros"] = {"macro.fraudlens.rule": copy.deepcopy(macro)}
+    pairs[0][1]["macros"]["macro.fraudlens.rule"]["macro_sql"] = "changed macro"
+    with pytest.raises(ValueError, match="different model, test, macro"):
+        verify_required_tests(required, preflight, pairs)

@@ -55,7 +55,7 @@ profiles:
       dagrun_timeout_minutes: 240
       runtime_policies:
         validation_gate:
-          execution_timeout_minutes: 60
+          execution_timeout_minutes: 120
     ingestion:
       execution_mode: hive_load
       command_profile: local
