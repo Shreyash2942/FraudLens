@@ -26,6 +26,10 @@ vars:
 
 models:
   fraudlens:
+    # Keep the small portfolio fixture in the local runner on each Hive worker connection.
+    +pre-hook:
+      - "{% if target.type == 'hive' %}SET mapreduce.framework.name=local{% endif %}"
+      - "{% if target.type == 'hive' %}SET hive.exec.mode.local.auto=true{% endif %}"
     +persist_docs:
       relation: true
       columns: true

@@ -59,3 +59,4 @@ FraudLens is delivered in controlled phases. Each phase produces a testable and 
 ### Phase 10 - Finalization And Professionalization
 
 - finalize documentation, runbooks, diagrams, and end-to-end reproducibility
+- follow the [Phase 10 delivery plan](phase-10-plan/README.md), starting with real end-to-end execution (#102) before final acceptance claims

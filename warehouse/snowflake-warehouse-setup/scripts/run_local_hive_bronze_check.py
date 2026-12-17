@@ -38,6 +38,9 @@ def _hive_cast_expr(column_name: str, stage_alias: str = "s") -> str:
             f"WHEN lower({source}) IN ('false','0','f','no','n') THEN false "
             f"ELSE NULL END"
         )
+    if hive_type == "TIMESTAMP":
+        # Generator timestamps are UTC ISO-8601; Hive does not accept T/+00:00 in a timestamp cast.
+        source = f"regexp_replace(regexp_replace({source}, 'T', ' '), '(Z|[+]00:00)$', '')"
     if hive_type in {"DATE", "TIMESTAMP", "INT"} or hive_type.startswith("DECIMAL"):
         return f"CAST({source} AS {hive_type})"
     return source
@@ -70,7 +73,8 @@ WITH SERDEPROPERTIES (
   "escapeChar" = "\\\\"
 )
 STORED AS TEXTFILE
-LOCATION '{stage_path}';
+LOCATION '{stage_path}'
+TBLPROPERTIES ('skip.header.line.count'='1');
 
 CREATE TABLE IF NOT EXISTS {tgt_table} (
   {tgt_cols}
